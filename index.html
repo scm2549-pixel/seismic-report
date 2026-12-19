@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>既有RC建築物耐震能力評估——以臺中市中區光復國小教學大樓為例｜互動式評估與補強系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #0369a1;
+    }
+    .tab-btn { transition: all 0.2s ease; }
+    .tab-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .tab-panel { display: block !important; page-break-after: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wider text-sky-400">
+          <span class="px-2 py-0.5 bg-sky-500/20 border border-sky-400/30 rounded">建築物耐震評估課堂報告</span>
+          <span>指導教授：張人傑｜ELF × ETABS 側推 × 莫耳圓 × OpenSeesPy 3D 實體柱 × 補強驗證</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1 tracking-tight">
+          既有RC建築物耐震能力評估 <span class="text-slate-400 font-normal text-base hidden sm:inline">—— 以 臺中市中區光復國小教學大樓為例（三民路二段148號・SDS=0.80）</span>
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button onclick="resetAllDefaults()"
+          class="px-3.5 py-2 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-sm font-semibold rounded-lg shadow flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          還原臺中光復國小預設值
+        </button>
+        <button onclick="window.print()"
+          class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-100 text-sm font-medium rounded-lg transition">
+          列印 / 匯出 PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-slate-800/95 border-t border-slate-700 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex gap-2 overflow-x-auto">
+        <button class="tab-btn active whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab1">
+          1. 基本資料與初步評估 (R值)
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab2">
+          2. 等效靜力法 (ELF) 與反應譜
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab3">
+          3. ETABS 側推分析與詳細評估
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab4">
+          4. 軟弱層與莫耳圓應力檢核
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab3d">
+          5. 3D 實體RC柱 (OpenSeesPy)
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab5">
+          6. 補強設計與前後效益比較
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-200 hover:bg-slate-700" data-tab="tab6">
+          7. Python Colab 與打包流程
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- ==================== TAB 1: 基本資料與初評 R 值 ==================== -->
+    <section id="tab1" class="tab-panel space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-sky-50 to-white border-sky-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">三、建築物基本資料 ＆ 四、耐震能力初步評估（篩選表 R 值計算）</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            標的為<strong>民國 78 年（1989 年）興建之地上 4 層 RC 造國小教學大樓</strong>（韌性抗彎矩構架）。可透過左側滑桿或手動輸入調整建築幾何、箍筋間距與牆體連續性，即時觀察結構平面／立面示意圖與初評指標 <i>R</i> 值變化。
+          </p>
+        </div>
+        <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300">雙向連動：滑桿 ↔ 手動輸入</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Controls -->
+        <div class="lg:col-span-5 card p-5 space-y-4">
+          <h3 class="font-bold text-slate-800 border-b pb-2">建物幾何與初評疑慮參數</h3>
+
+          <div class="space-y-3.5 text-sm">
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">地上樓層數 <i>N</i> (層)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_nfl" min="2" max="8" step="1" value="4" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">層</span>
+                </div>
+              </div>
+              <input type="range" id="sl_nfl" min="2" max="8" step="1" value="4" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">各層樓高 <i>h</i> (m)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_hfl" min="3.0" max="4.5" step="0.1" value="3.6" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">m</span>
+                </div>
+              </div>
+              <input type="range" id="sl_hfl" min="3.0" max="4.5" step="0.1" value="3.6" class="w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">興建年代 (西元年)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_year" min="1970" max="2024" step="1" value="1989" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">年</span>
+                </div>
+              </div>
+              <input type="range" id="sl_year" min="1970" max="2024" step="1" value="1989" class="w-full">
+              <div class="text-[11px] text-slate-500 mt-0.5">1997 年前（民國 86 年）耐震規範修訂前之建築缺乏現代韌性配筋規定</div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">柱箍筋間距 <i>s</i> (cm)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_stirrup" min="10" max="30" step="1" value="25" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">cm</span>
+                </div>
+              </div>
+              <input type="range" id="sl_stirrup" min="10" max="30" step="1" value="25" class="w-full">
+              <div class="text-[11px] text-slate-500 mt-0.5">現行韌性塑鉸區要求約 10 cm；早期校舍常達 20~25 cm 導致韌性不足</div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">一樓牆體連續率 (%)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_wallcont" min="20" max="100" step="5" value="45" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input type="range" id="sl_wallcont" min="20" max="100" step="5" value="45" class="w-full">
+              <div class="text-[11px] text-slate-500 mt-0.5">牆體配置不連續易造成扭轉或軟弱底層效應</div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="font-semibold text-slate-700">混凝土鑽心實測強度 <i>f'</i><sub>c</sub> (kgf/cm²)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="in_fc" min="140" max="350" step="10" value="180" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+                  <span class="text-xs text-slate-500">kgf/cm²</span>
+                </div>
+              </div>
+              <input type="range" id="sl_fc" min="140" max="350" step="10" value="180" class="w-full">
+            </div>
+          </div>
+
+          <!-- Preliminary Assessment Result Box -->
+          <div id="prelimBox" class="rounded-xl p-4 border-2 bg-rose-50 border-rose-300 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-800">初步評估耐震指標 <i>R</i> 值（安全標準 ≥ 60）</span>
+              <span id="prelimBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white">需進行詳細評估</span>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span id="out_rval" class="text-3xl font-black font-mono-num text-rose-700">44.5</span>
+              <span class="text-xs text-slate-600" id="out_rnote">低於標準值 60，具顯著耐震疑慮</span>
+            </div>
+            <ul id="out_risks" class="text-xs text-slate-700 list-disc pl-4 space-y-0.5"></ul>
+          </div>
+        </div>
+
+        <!-- Right Visuals: Plan + Elevation + Basic Info Table -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">標準層結構平面示意圖（校舍單邊走廊構架）</h4>
+              <div class="bg-slate-50 border rounded-xl p-2 flex justify-center">
+                <svg id="svgPlan" viewBox="0 0 360 220" class="w-full h-auto"></svg>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">X向為 6 跨教室長向（易有短柱與開窗）；Y向為 2 跨短向（含走廊與隔間磚牆）。</p>
+            </div>
+
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">X 向結構立面示意圖（即時連動層數與牆體連續性）</h4>
+              <div class="bg-slate-50 border rounded-xl p-2 flex justify-center">
+                <svg id="svgElev" viewBox="0 0 360 220" class="w-full h-auto"></svg>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5" id="lbl_elev_info">總高 H = 14.4 m（4 層 × 3.6 m）｜底層局部牆體不連續</p>
+            </div>
+          </div>
+
+          <div class="card p-4 overflow-x-auto">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">表 1｜臺中市中區光復國小教學大樓（範例模擬）基本資料總表</h4>
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  <th class="py-2 px-3 rounded-tl-lg">項目</th>
+                  <th class="py-2 px-3">現況內容（可由左側即時更新）</th>
+                  <th class="py-2 px-3 rounded-tr-lg">耐震評估重點</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200" id="basicInfoBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ELF 與工址反應譜 ==================== -->
+    <section id="tab2" class="tab-panel hidden space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-indigo-50 to-white border-indigo-200">
+        <h2 class="text-lg font-bold text-slate-900">等效靜力法（ELF）與工址設計地震反應譜（呼應課堂 03 等效靜力法）</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          依課堂講義公式計算基本週期 <i>T</i><sub>1</sub> = <i>C</i><sub>t</sub><i>H</i><sup>0.75</sup>、工址設計反應譜 <i>S</i><sub>a</sub>(<i>T</i><sub>1</sub>)、設計地震加速度 <i>A</i><sub>D</sub> = 0.4<i>S</i><sub>DS</sub>（本案規範值 <strong>0.32g</strong>）、地震力係數 <i>C</i><sub>s</sub>、底部剪力 <i>V</i> = <i>C</i><sub>s</sub><i>W</i> 與各樓層水平力 <i>F</i><sub>i</sub> 及累積樓層剪力 <i>V</i><sub>i</sub>。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 card p-5 space-y-3.5 text-sm">
+          <h3 class="font-bold text-slate-800 border-b pb-2">反應譜與 ELF 設計參數</h3>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">短週期設計譜加速度 <i>S</i><sub>DS</sub></label>
+              <input type="number" id="in_sds" min="0.50" max="1.10" step="0.05" value="0.80" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_sds" min="0.50" max="1.10" step="0.05" value="0.80" class="w-full">
+            <div class="text-[11px] text-slate-500">對應設計地表加速度 A<sub>D</sub> = 0.4 S<sub>DS</sub>（0.80 → 0.32g）</div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">一秒週期譜加速度 <i>S</i><sub>D1</sub></label>
+              <input type="number" id="in_sd1" min="0.25" max="0.75" step="0.05" value="0.45" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_sd1" min="0.25" max="0.75" step="0.05" value="0.45" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">週期經驗係數 <i>C</i><sub>t</sub></label>
+              <input type="number" id="in_ct" min="0.050" max="0.085" step="0.005" value="0.075" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_ct" min="0.050" max="0.085" step="0.005" value="0.075" class="w-full">
+            <div class="text-[11px] text-slate-500">RC抗彎構架 0.075（規範0.070）；RC剪力牆 0.050</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between mb-1 text-xs">
+                <label class="font-semibold text-slate-700">用途係數 <i>I</i></label>
+                <input type="number" id="in_I" min="1.00" max="1.50" step="0.25" value="1.25" class="w-16 px-1.5 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+              </div>
+              <input type="range" id="sl_I" min="1.00" max="1.50" step="0.25" value="1.25" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between mb-1 text-xs">
+                <label class="font-semibold text-slate-700">韌性折減 <i>R</i><sub>a</sub></label>
+                <input type="number" id="in_R" min="1.5" max="4.8" step="0.1" value="3.2" class="w-16 px-1.5 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+              </div>
+              <input type="range" id="sl_R" min="1.5" max="4.8" step="0.1" value="3.2" class="w-full">
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">單層平均重量 <i>W</i><sub>i</sub> (kN)</label>
+              <input type="number" id="in_wi" min="2000" max="8000" step="200" value="4200" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_wi" min="2000" max="8000" step="200" value="4200" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">豎向分配指數 <i>k</i></label>
+              <input type="number" id="in_kexp" min="1.0" max="2.0" step="0.1" value="1.0" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_kexp" min="1.0" max="2.0" step="0.1" value="1.0" class="w-full">
+          </div>
+
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 text-xs font-mono-num space-y-1.5">
+            <div class="font-bold text-sky-400 font-sans">ELF 計算摘要（對應 Python 算例）</div>
+            <div class="flex justify-between"><span>總高度 H / 主週期 T1：</span><span id="elf_t1" class="text-white font-bold">14.4 m / 0.555 s</span></div>
+            <div class="flex justify-between"><span>轉折週期 T0 / 譜加速度 Sa(T1)：</span><span id="elf_sa" class="text-sky-300 font-bold">0.563 s / 0.800 g</span></div>
+            <div class="flex justify-between"><span>設計地震需求 AD = 0.4 SDS：</span><span id="elf_ad" class="text-amber-300 font-bold">0.320 g</span></div>
+            <div class="flex justify-between"><span>地震力係數 Cs = Sa·I/(1.4·Ra)：</span><span id="elf_cs" class="text-emerald-300 font-bold">0.223</span></div>
+            <div class="flex justify-between"><span>總重 W / 設計底部剪力 V：</span><span id="elf_v" class="text-white font-bold">16,800 / 3,750 kN</span></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">工址設計地震反應譜 <i>S</i><sub>a</sub>(<i>T</i>) 與建物週期 <i>T</i><sub>1</sub></h4>
+              <div class="h-64"><canvas id="chartELFSpec"></canvas></div>
+            </div>
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">各樓層水平地震力 <i>F</i><sub>i</sub> 與累積樓層剪力 <i>V</i><sub>i</sub> (kN)</h4>
+              <div class="h-64"><canvas id="chartELFForce"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card p-4 overflow-x-auto">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">ELF 各樓層地震力與剪力分配明細表</h4>
+            <table class="w-full text-xs sm:text-sm text-center border-collapse font-mono-num">
+              <thead>
+                <tr class="bg-slate-800 text-white font-sans">
+                  <th class="py-2 px-3">樓層</th>
+                  <th class="py-2 px-3">距基面高 h<sub>i</sub> (m)</th>
+                  <th class="py-2 px-3">樓層重 W<sub>i</sub> (kN)</th>
+                  <th class="py-2 px-3">權重 W<sub>i</sub>h<sub>i</sub><sup>k</sup></th>
+                  <th class="py-2 px-3">分配側力 F<sub>i</sub> (kN)</th>
+                  <th class="py-2 px-3">累積剪力 V<sub>i</sub> (kN)</th>
+                </tr>
+              </thead>
+              <tbody id="elfTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ETABS 側推分析與詳細評估 ==================== -->
+    <section id="tab3" class="tab-panel hidden space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-rose-50 to-white border-rose-200">
+        <h2 class="text-lg font-bold text-slate-900">五、詳細評估結果：ETABS 非線性側推分析（Pushover）與 <i>A</i><sub>c</sub> vs. <i>A</i><sub>D</sub> 判定</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          依據 ETABS 側推分析與雙線性等效單自由度模型（<i>K</i>, <i>F</i><sub>y</sub>, <i>α</i>），求得 臺中市中區光復國小教學大樓（範例模擬）現況崩塌地表加速度：<strong>X 向 <i>A</i><sub>c</sub> = 0.28g、Y 向 <i>A</i><sub>c</sub> = 0.31g</strong>，皆低於規範設計地震需求 <strong><i>A</i><sub>D</sub> = 0.32g</strong>，判定耐震能力不足，需進行補強。
+        </p>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card p-4 border-l-4 border-l-rose-600">
+          <div class="text-xs text-slate-500 font-semibold">X 向崩塌地表加速度 A<sub>c,X</sub></div>
+          <div class="text-2xl font-black font-mono-num text-rose-700 mt-1" id="kpi_acx">0.280 g</div>
+          <div class="text-xs font-bold mt-0.5" id="kpi_acx_st">＜ 0.320g（耐震不足）</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-amber-500">
+          <div class="text-xs text-slate-500 font-semibold">Y 向崩塌地表加速度 A<sub>c,Y</sub></div>
+          <div class="text-2xl font-black font-mono-num text-amber-700 mt-1" id="kpi_acy">0.310 g</div>
+          <div class="text-xs font-bold mt-0.5" id="kpi_acy_st">＜ 0.320g（耐震不足）</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-sky-600">
+          <div class="text-xs text-slate-500 font-semibold">規範設計地震需求 A<sub>D</sub></div>
+          <div class="text-2xl font-black font-mono-num text-sky-700 mt-1" id="kpi_ad_po">0.320 g</div>
+          <div class="text-xs text-slate-500 mt-0.5">連動分頁 2（0.4 S<sub>DS</sub>）</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-indigo-600">
+          <div class="text-xs text-slate-500 font-semibold">目前追蹤延展比 μ = Δ / Δ<sub>y</sub></div>
+          <div class="text-2xl font-black font-mono-num text-indigo-700 mt-1" id="kpi_mu">2.10</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpi_stage">柱端塑鉸形成（近 CP）</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 card p-5 space-y-4 text-sm">
+          <h3 class="font-bold text-slate-800 border-b pb-2">側推模型參數（對應 Python 雙線性模型）</h3>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">檢視方向</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnPoX" onclick="setPoDir('X')" class="py-2 rounded-lg font-bold bg-rose-600 text-white shadow">X 向（較弱：0.28g）</button>
+              <button id="btnPoY" onclick="setPoDir('Y')" class="py-2 rounded-lg font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Y 向（0.31g）</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">初始側向勁度 <i>K</i> (kN/m)</label>
+              <input type="number" id="in_poK" min="10000" max="60000" step="1000" value="24000" class="w-24 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_poK" min="10000" max="60000" step="1000" value="24000" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">屈服基底剪力 <i>F</i><sub>y</sub> (kN)</label>
+              <input type="number" id="in_poFy" min="800" max="5000" step="100" value="2100" class="w-24 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_poFy" min="800" max="5000" step="100" value="2100" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">塑性硬化比 <i>α</i></label>
+              <input type="number" id="in_poAlpha" min="0.01" max="0.15" step="0.01" value="0.05" class="w-24 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_poAlpha" min="0.01" max="0.15" step="0.01" value="0.05" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">崩塌極限位移 Δ<sub>u</sub> (cm)</label>
+              <input type="number" id="in_poDu" min="10" max="35" step="0.5" value="18.5" class="w-24 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_poDu" min="10" max="35" step="0.5" value="18.5" class="w-full">
+          </div>
+
+          <div class="pt-2 border-t">
+            <div class="flex justify-between mb-1">
+              <label class="font-bold text-sky-900">屋頂監控點位移游標 Δ (cm)</label>
+              <input type="number" id="in_poDisp" min="0" max="35" step="0.5" value="18.5" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-sky-50 font-bold text-sky-900">
+            </div>
+            <input type="range" id="sl_poDisp" min="0" max="35" step="0.5" value="18.5" class="w-full">
+            <div class="text-xs text-slate-600 mt-1" id="poCursorInfo">基底剪力 V = 2,217 kN｜位移角 = 1.28%</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-5">
+          <div class="card p-4">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">臺中市中區光復國小教學大樓 Pushover 容量曲線（<i>V</i> – Δ）與雙向比較</h4>
+            <div class="h-64"><canvas id="chartPushXY"></canvas></div>
+          </div>
+          <div class="card p-4">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">容量震譜法（ADRS：<i>S</i><sub>a</sub> – <i>S</i><sub>d</sub>）與崩塌性能點 <i>A</i><sub>c</sub> vs. <i>A</i><sub>D</sub></h4>
+            <div class="h-60"><canvas id="chartADRS"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 軟弱層 + 莫耳圓 ==================== -->
+    <section id="tab4" class="tab-panel hidden space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-amber-50 to-white border-amber-200">
+        <h2 class="text-lg font-bold text-slate-900">軟層／弱層判定 ＆ 構件應力莫耳圓（Mohr-Coulomb）破壞檢核</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          呼應課堂講義《05 側推分析》第 47–60 頁與莫耳圓算例：上方檢核一樓是否構成<strong>軟層（勁度比 <i>k</i><sub>1</sub>/<i>k</i><sub>2</sub> &lt; 0.7）</strong>或<strong>弱層（容量需求比 &lt; 0.8）</strong>；下方即時繪製柱構件受樓層剪力作用之<strong>莫耳圓與破壞包絡線</strong>。
+        </p>
+      </div>
+
+      <!-- Soft / Weak Story Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 card p-5 space-y-4 text-sm">
+          <h3 class="font-bold text-slate-800 border-b pb-2">1F 軟層與弱層參數互動檢核</h3>
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">1F 層間勁度 <i>k</i><sub>1</sub> (tf/cm)</label>
+              <input type="number" id="in_k1" min="60" max="220" step="5" value="102" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_k1" min="60" max="220" step="5" value="102" class="w-full">
+            <div class="text-[11px] text-slate-500">基準 2F 勁度 k<sub>2</sub> = 152 tf/cm（小於 0.70 倍即屬軟層）</div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">1F 極限剪力容量 <i>V</i><sub>C1</sub> (tf)</label>
+              <input type="number" id="in_vc1" min="150" max="550" step="10" value="250" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_vc1" min="150" max="550" step="10" value="250" class="w-full">
+            <div class="text-[11px] text-slate-500">1F 剪力需求 V<sub>D1</sub> = 382 tf；2F 容量需求比 = 0.92</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div id="boxSoft" class="p-3 rounded-xl border bg-rose-50 border-rose-300">
+              <div class="text-xs text-slate-600">軟層檢核 k<sub>1</sub>/k<sub>2</sub></div>
+              <div id="valSoft" class="text-xl font-black font-mono-num text-rose-700 mt-0.5">0.671</div>
+              <div id="msgSoft" class="text-xs font-bold text-rose-700">&lt; 0.70（判定軟層！）</div>
+            </div>
+            <div id="boxWeak" class="p-3 rounded-xl border bg-rose-50 border-rose-300">
+              <div class="text-xs text-slate-600">弱層檢核 (Vc/Vd)比</div>
+              <div id="valWeak" class="text-xl font-black font-mono-num text-rose-700 mt-0.5">0.711</div>
+              <div id="msgWeak" class="text-xs font-bold text-rose-700">&lt; 0.80（判定弱層！）</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 card p-4">
+          <h4 class="font-bold text-slate-800 text-sm mb-2">各樓層層間勁度 <i>k</i><sub>i</sub> 與剪力容量／需求比分布</h4>
+          <div class="h-64"><canvas id="chartSoftWeak"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Mohr-Coulomb Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 card p-5 space-y-3.5 text-sm">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h3 class="font-bold text-slate-800">構件莫耳圓破壞檢核（Mohr-Coulomb）</h3>
+            <div class="flex gap-1">
+              <button onclick="presetMohr('before')" class="px-2 py-1 text-xs rounded bg-rose-100 text-rose-800 font-bold hover:bg-rose-200">補強前</button>
+              <button onclick="presetMohr('after')" class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-800 font-bold hover:bg-emerald-200">補強後</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">主應力 σ<sub>1</sub> (MPa)</label>
+              <input type="number" id="in_sig1" min="20" max="180" step="2" value="147" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_sig1" min="20" max="180" step="2" value="147" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">次應力 σ<sub>3</sub> (MPa)</label>
+              <input type="number" id="in_sig3" min="0" max="60" step="1" value="0" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_sig3" min="0" max="60" step="1" value="0" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">等效凝聚力 <i>c</i> (MPa)</label>
+              <input type="number" id="in_coh" min="0.1" max="5.0" step="0.1" value="0.3" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_coh" min="0.1" max="5.0" step="0.1" value="0.3" class="w-full">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">內摩擦角 φ (°)</label>
+              <input type="number" id="in_phi" min="20" max="45" step="1" value="35" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_phi" min="20" max="45" step="1" value="35" class="w-full">
+          </div>
+
+          <div id="mohrBox" class="p-3.5 rounded-xl border-2 bg-rose-50 border-rose-300 text-xs space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-sm text-slate-800">破壞包絡線檢核結果</span>
+              <span id="mohrBadge" class="px-2.5 py-0.5 rounded-full font-bold bg-rose-600 text-white">FAIL = True（超出包絡線）</span>
+            </div>
+            <div id="mohrDetail" class="font-mono-num text-slate-700">圓心 = 73.5 MPa｜半徑 R = 73.5 MPa &gt; 允許半徑 42.4 MPa</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 card p-4">
+          <h4 class="font-bold text-slate-800 text-sm mb-2">莫耳圓與 Mohr-Coulomb 破壞包絡線（即時繪製）</h4>
+          <div class="h-80"><canvas id="chartMohr"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- ==================== TAB 3D: OpenSeesPy 3D 實體RC柱有限元素模型 ==================== -->
+    <section id="tab3d" class="tab-panel hidden space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-cyan-50 to-white border-cyan-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">OpenSeesPy 3D 實體鋼筋混凝土柱有限元素模型（06A / 06B / 06C・<i>K</i><i>u</i> = <i>P</i>）</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            直接載入課堂 <strong>OpenSeesPy-06A（LC5 雙向剪力 10 kN + 軸壓 100 kN）</strong> 真實求解結果：80×80×160 mm 實體柱共 <strong>1,377 節點、1,024 個 stdBrick 元素（960 混凝土＋64 四支紅鋼筋）、4,131 自由度</strong>。可直接用滑鼠<strong>左鍵拖曳 360° 旋轉、滾輪縮放</strong>，並切換檢視模式與柱頂約束條件！
+          </p>
+        </div>
+        <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-cyan-100 text-cyan-900 border border-cyan-300">WebGL 互動 3D 模型</span>
+      </div>
+
+      <!-- KPI Strip for 06A/06B/06C -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card p-3.5 border-l-4 border-l-sky-600">
+          <div class="text-xs text-slate-500 font-semibold">目前柱頂約束模式</div>
+          <div id="os_case_lbl" class="text-lg font-black text-sky-800 mt-0.5">06A 懸臂柱</div>
+          <div id="os_case_sub" class="text-[11px] text-slate-500">頂面可自由傾斜（無外加端矩）</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-emerald-600">
+          <div class="text-xs text-slate-500 font-semibold">X 向頂面平均側移 U<sub>x</sub></div>
+          <div id="os_ux" class="text-2xl font-black font-mono-num text-emerald-700 mt-0.5">0.1297 mm</div>
+          <div class="text-[11px] text-slate-500">鋼筋距中線 25 mm（抗彎較硬）</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-amber-500">
+          <div class="text-xs text-slate-500 font-semibold">Y 向頂面平均側移 U<sub>y</sub></div>
+          <div id="os_uy" class="text-2xl font-black font-mono-num text-amber-700 mt-0.5">0.1560 mm</div>
+          <div class="text-[11px] text-slate-500">鋼筋距中線 15 mm（位移較大）</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-rose-600">
+          <div class="text-xs text-slate-500 font-semibold">軸向縮短 U<sub>z</sub> / 零彎矩位置</div>
+          <div id="os_uz" class="text-lg font-black font-mono-num text-rose-700 mt-0.5">-0.0708 mm</div>
+          <div id="os_zm" class="text-[11px] text-slate-500">零彎矩：柱頂 Z = 160 mm</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 3D Controls -->
+        <div class="lg:col-span-4 card p-5 space-y-4 text-sm">
+          <h3 class="font-bold text-slate-800 border-b pb-2">3D 視覺化與邊界條件控制</h3>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">1. 切換 3D 檢視視圖</label>
+            <div class="grid grid-cols-1 gap-2">
+              <button id="btn3dMesh" onclick="set3DView('mesh')" class="py-2 px-3 rounded-lg text-left font-bold bg-sky-600 text-white shadow text-xs">
+                ① 3D 元素網格與荷載模型（混凝土＋4鋼筋＋外力箭頭）
+              </button>
+              <button id="btn3dDeform" onclick="set3DView('deform')" class="py-2 px-3 rounded-lg text-left font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs">
+                ② 3D 變形線框比較（原柱灰線 vs. 放大變形紅線）
+              </button>
+              <button id="btn3dStress" onclick="set3DView('stress')" class="py-2 px-3 rounded-lg text-left font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs">
+                ③ 3D 軸向應力 σ<sub>zz</sub> 雲圖（-181.2 ~ +14.0 MPa）
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">2. 柱頂約束模式（06A / 06B / 06C 比較）</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="btnCaseA" onclick="set3DCase('A')" class="py-1.5 rounded-lg font-bold text-xs bg-slate-900 text-white">06A 懸臂</button>
+              <button id="btnCaseB" onclick="set3DCase('B')" class="py-1.5 rounded-lg font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200">06B 雙曲率</button>
+              <button id="btnCaseC" onclick="set3DCase('C')" class="py-1.5 rounded-lg font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200">06C 端力偶</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="font-semibold text-slate-700">變形顯示放大倍率 (×)</label>
+              <input type="number" id="in_mag3d" min="5" max="100" step="5" value="35" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+            </div>
+            <input type="range" id="sl_mag3d" min="5" max="100" step="5" value="35" class="w-full">
+            <div class="text-[11px] text-slate-500">原 OpenSeesPy-06A 自動放大倍率為 35.6 倍</div>
+          </div>
+
+          <!-- 06A/06B/06C Exact Reference Table -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
+            <div class="font-bold text-slate-800">LC5 柱頂位移與零彎矩對照（表列實測）</div>
+            <table class="w-full text-center font-mono-num text-[11px]">
+              <thead>
+                <tr class="border-b text-slate-500">
+                  <th class="py-1 text-left">工況</th><th>Ux(mm)</th><th>Uy(mm)</th><th>零矩Z</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr><td class="py-1 text-left font-bold text-sky-700">06A 懸臂</td><td>0.1297</td><td>0.1560</td><td>160mm</td></tr>
+                <tr><td class="py-1 text-left font-bold text-emerald-700">06B 水平</td><td>0.0518</td><td>0.0569</td><td>80.4mm</td></tr>
+                <tr><td class="py-1 text-left font-bold text-rose-700">06C 力偶</td><td>0.0750</td><td>0.0863</td><td>104mm</td></tr>
+              </tbody>
+            </table>
+            <p class="text-[11px] text-slate-600 leading-relaxed pt-1">
+              <strong>力學驗證：</strong>純軸壓 LC1 手算 Δ = -0.06957 mm，OpenSeesPy 3D 實體計算得 -0.07078 mm（誤差僅 1.75%）；底面反力合計精確平衡 100,000 N。
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Interactive 3D Plotly Viewport -->
+        <div class="lg:col-span-8 card p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h4 id="title3dPlot" class="font-bold text-slate-800 text-sm">OpenSeesPy 06A｜LC5 3D 實體柱模型（拖曳旋轉・滾輪縮放）</h4>
+            <span class="text-xs text-slate-500">單位：mm / N / MPa（右手座標 Z 向上）</span>
+          </div>
+          <div id="plotly3dDiv" class="w-full h-[460px] rounded-xl border border-slate-200 bg-white"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Z=75mm Cross-Section Stress & Strain Heatmaps -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-4">
+          <h4 class="font-bold text-slate-800 text-sm mb-1">Z = 75 mm XY 切面｜軸向應力 σ<sub>zz</sub> (MPa)（黑框標示 4 支鋼筋）</h4>
+          <p class="text-xs text-slate-500 mb-2">鋼材彈性模數為混凝土 8 倍（200,000 vs. 25,000 MPa），故於共節點同應變下承擔極高壓應力（達 -145.0 MPa）。</p>
+          <div id="plotlyHmStress" class="w-full h-72"></div>
+        </div>
+        <div class="card p-4">
+          <h4 class="font-bold text-slate-800 text-sm mb-1">Z = 75 mm XY 切面｜軸向應變 ε<sub>zz</sub> (με)</h4>
+          <p class="text-xs text-slate-500 mb-2">應變由左下角拉區（+84.0 με）平滑漸變至右上角壓區（-946.2 με），展現平截面假設與完全黏結變形協調。</p>
+          <div id="plotlyHmStrain" class="w-full h-72"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 補強設計與前後效益比較 ==================== -->
+    <section id="tab5" class="tab-panel hidden space-y-6">
+      <div class="card p-5 bg-gradient-to-r from-emerald-50 to-white border-emerald-200">
+        <h2 class="text-lg font-bold text-slate-900">六、補強建議與補強前後耐震性能驗證（柱 CFRP ＋ 增設剪力牆 ＋ 擴基補強）</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          勾選或調整下方三項補強工法強度，即時模擬補強後側向勁度 <i>K</i>、屈服剪力 <i>F</i><sub>y</sub>、延展比 μ 與崩塌地表加速度 <i>A</i><sub>c</sub> 的提升幅度，驗證補強後是否達成 <strong><i>A</i><sub>c</sub> ≥ <i>A</i><sub>D</sub>（0.32g）</strong> 之安全目標。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 card p-5 space-y-4 text-sm">
+          <h3 class="font-bold text-slate-800 border-b pb-2">三大補強工法組合模擬</h3>
+
+          <!-- Retrofit 1: CFRP -->
+          <div class="p-3.5 rounded-xl border border-sky-200 bg-sky-50/50 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="font-bold text-sky-900">1. 柱以碳纖維（CFRP）包覆補強</span>
+              <input type="checkbox" id="chk_cfrp" checked onchange="updateTab5()" class="w-4 h-4 accent-sky-600">
+            </label>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-600">包覆層數（提升圍束與延展比 μ）</span>
+              <input type="number" id="in_cfrp" min="1" max="5" step="1" value="3" class="w-16 px-1.5 py-0.5 text-right font-mono-num border rounded bg-white">
+            </div>
+            <input type="range" id="sl_cfrp" min="1" max="5" step="1" value="3" class="w-full">
+          </div>
+
+          <!-- Retrofit 2: Shear Wall -->
+          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="font-bold text-emerald-900">2. 增設 RC 剪力牆（提升側向勁度與剪力）</span>
+              <input type="checkbox" id="chk_sw" checked onchange="updateTab5()" class="w-4 h-4 accent-emerald-600">
+            </label>
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-600">增設剪力牆片數（雙向對稱配置）</span>
+              <input type="number" id="in_sw" min="1" max="6" step="1" value="4" class="w-16 px-1.5 py-0.5 text-right font-mono-num border rounded bg-white">
+            </div>
+            <input type="range" id="sl_sw" min="1" max="6" step="1" value="4" class="w-full">
+          </div>
+
+          <!-- Retrofit 3: Footing Enlargement -->
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="font-bold text-amber-900">3. 擴基補強（確保剪力牆底傳力穩定）</span>
+              <input type="checkbox" id="chk_ft" checked onchange="updateTab5()" class="w-4 h-4 accent-amber-600">
+            </label>
+            <p class="text-[11px] text-slate-600">未施作擴基時，新增剪力牆極限彎矩發揮率受基礎承載力折減約 20%；施作擴基可達 100% 發揮。</p>
+          </div>
+
+          <!-- Retrofit Summary Verdict -->
+          <div id="retVerdict" class="p-4 rounded-xl border-2 bg-emerald-50 border-emerald-400 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">補強後耐震判定</span>
+              <span id="retBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">耐震能力合格（Pass）</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono-num text-xs pt-1">
+              <div>X向 A<sub>c</sub>：<strong id="ret_acx" class="text-emerald-800 text-sm">0.422 g</strong></div>
+              <div>Y向 A<sub>c</sub>：<strong id="ret_acy" class="text-emerald-800 text-sm">0.405 g</strong></div>
+              <div>屈服剪力 F<sub>y</sub>：<strong id="ret_fy" class="text-slate-900">3,480 kN</strong></div>
+              <div>延展比 μ：<strong id="ret_mu" class="text-slate-900">3.95</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="card p-4">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">補強前 vs. 補強後側推曲線比較（X 向代表，對應老師 Python 算例）</h4>
+            <div class="h-64"><canvas id="chartRetCurve"></canvas></div>
+          </div>
+          <div class="card p-4">
+            <h4 class="font-bold text-slate-800 text-sm mb-2">補強前後崩塌地表加速度 <i>A</i><sub>c</sub> 與規範需求 <i>A</i><sub>D</sub> 對照（g）</h4>
+            <div class="h-56"><canvas id="chartRetBar"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: PYTHON COLAB 程式碼 ==================== -->
+    <section id="tab6" class="tab-panel hidden space-y-5">
+      <div class="card p-5 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Python（Google Colab）核心計算程式碼對照</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              無須本機安裝 Python！直接點擊右側按鈕複製程式碼，貼入 <strong>Google Colab</strong> 即可重現本報告之「結構週期與 ELF 等效靜力法」、「補強前後雙線性側推曲線」與「Mohr-Coulomb 莫耳圓檢核」。
+            </p>
+          </div>
+          <button onclick="copyPythonCode()" id="btnCopyPy"
+            class="shrink-0 px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold rounded-lg shadow transition">
+            一鍵複製 Python 程式碼
+          </button>
+        </div>
+      </div>
+
+      <div class="card p-0 overflow-hidden">
+        <pre id="pyCodeBlock" class="p-5 bg-slate-950 text-sky-100 text-xs sm:text-sm font-mono-num overflow-x-auto leading-relaxed"># =====================================================================
+# 既有RC建築物耐震能力評估（以臺中市中區光復國小教學大樓為例）
+# Google Colab 整合算例：ELF 等效靜力法 + 雙線性側推曲線 + 莫耳圓破壞檢核
+# 報告人：范喬詠、蔡孟倢、王湘君、陳詩翰｜指導教授：張人傑
+# =====================================================================
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 1. 結構主週期與等效靜力法 (ELF) — 地上 4 層教學大樓 (每層 3.6m, H = 14.4m)
+H = 4 * 3.6
+Ct, x_exp = 0.075, 0.75
+T1 = Ct * (H ** x_exp)                # 經驗主週期 ≈ 0.555 sec
+SDS, SD1 = 0.80, 0.45                 # 規範工址參數 -> A_D = 0.4 * SDS = 0.32g
+A_D = 0.4 * SDS
+I_factor, Ra = 1.25, 3.2              # 校舍用途係數 I=1.25, 容許韌性 Ra
+Sa_T1 = SDS if T1 <= (SD1 / SDS) else SD1 / T1
+Cs = Sa_T1 * I_factor / (1.4 * Ra)
+
+W = np.array([4200, 4200, 4200, 4200], dtype=float)  # 1F~4F 每層重 (kN)
+h = np.array([3.6, 7.2, 10.8, 14.4], dtype=float)
+V_base = Cs * W.sum()
+Fi = V_base * (W * h) / np.sum(W * h)
+Vi = np.flip(np.cumsum(np.flip(Fi)))
+
+print(f"T1 = {T1:.3f} s | A_D = {A_D:.2f} g | Cs = {Cs:.3f} | 底部剪力 V = {V_base:.1f} kN")
+for i in range(len(W)):
+    print(f"  {i+1}F: h={h[i]:4.1f}m, Fi={Fi[i]:7.1f} kN, 樓層剪力 Vi={Vi[i]:7.1f} kN")
+
+# 2. 雙線性側推能力曲線 (補強前 vs 補強後：CFRP + 剪力牆 + 擴基)
+def pushover_bilinear_curve(K, Fy, alpha=0.05, disp_max=0.30, n=250):
+    disp = np.linspace(0.0, disp_max, n)
+    dy = Fy / K
+    Kp = alpha * K
+    V = np.where(K * disp <= Fy, K * disp, Fy + Kp * (disp - dy))
+    return disp, V, dy, Fy
+
+d_b, V_b, dy_b, Vy_b = pushover_bilinear_curve(K=24000, Fy=2100, alpha=0.05, disp_max=0.185)
+d_a, V_a, dy_a, Vy_a = pushover_bilinear_curve(K=46000, Fy=3480, alpha=0.08, disp_max=0.295)
+
+plt.figure(figsize=(7, 4.5))
+plt.plot(d_b * 100, V_b, lw=2.5, label="Before Retrofit (X-dir, Ac=0.28g < 0.32g)")
+plt.plot(d_a * 100, V_a, lw=2.5, label="After Retrofit (CFRP+SW+Footing, Ac=0.42g > 0.32g)")
+plt.scatter([dy_b*100, dy_a*100], [Vy_b, Vy_a], s=50, zorder=5)
+plt.xlabel("Roof Displacement Δ (cm)")
+plt.ylabel("Base Shear V (kN)")
+plt.title("Taichung Guangfu Elementary School RC Building: Pushover Before vs After Retrofit")
+plt.grid(True, ls="--", alpha=0.5)
+plt.legend()
+plt.show()
+
+# 3. 莫耳圓與 Mohr-Coulomb 破壞包絡線檢核
+def check_mohr(sig1, sig3, c=0.3, phi_deg=35.0):
+    center = 0.5 * (sig1 + sig3)
+    radius = 0.5 * abs(sig1 - sig3)
+    phi = np.radians(phi_deg)
+    r_allow = c * np.cos(phi) + center * np.sin(phi)
+    fail = radius > r_allow
+    print(f"σ1={sig1}, σ3={sig3}, c={c} MPa, φ={phi_deg}° -> R={radius:.1f} vs R_allow={r_allow:.1f} | FAIL={fail}")
+
+check_mohr(147, 0, c=0.3, phi_deg=35.0)   # 補強前：FAIL=True
+check_mohr(58.5, 22.5, c=0.5, phi_deg=35.0) # 補強後：FAIL=False
+
+# 4. OpenSeesPy 3D 實體RC柱串接與 results.zip 打包流程 (對應 06A/06B/06C)
+# 於 Google Colab 依序執行：
+#   Step A: 執行 Equivalent_Lateral_Force_3D.ipynb -> 匯出 ELF_3D.json
+#   Step B: 於 OpenSeesPy-06A.ipynb 設定 input_mode='upload' 讀取 JSON
+#   Step C: 建立 1,377 節點與 1,024 stdBrick 元素求解 Ku = P
+#   Step D: 設定 download=True 一鍵匯出 results.zip (_nodes/_elements/_sections.csv)</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 text-xs py-4 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span>報告人：611401109 范喬詠、611301155 蔡孟倢、611401501 王湘君、611401124 陳詩翰｜指導教授：張人傑</span>
+      <span>既有RC建築物耐震能力評估（臺中市中區光復國小・SDS=0.80）｜免安裝互動式 HTML 網頁</span>
+    </div>
+  </footer>
+
+<script>
+// ===================== STATE & SYNC HELPERS =====================
+let charts = {};
+let poDir = 'X';
+let currentAD = 0.32;
+
+function bindPair(slId, inId, cb) {
+  const sl = document.getElementById(slId);
+  const inp = document.getElementById(inId);
+  sl.addEventListener('input', () => { inp.value = sl.value; cb(); });
+  inp.addEventListener('input', () => {
+    const v = parseFloat(inp.value);
+    if (!isNaN(v)) {
+      sl.value = Math.min(Math.max(v, parseFloat(sl.min)), parseFloat(sl.max));
+      cb();
+    }
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== target));
+    setTimeout(() => {
+      Object.values(charts).forEach(c => c && c.resize());
+      if (target === 'tab3d') {
+        if (!plots3dInitialized) { render3DPlotly(); render3DHeatmaps(); plots3dInitialized = true; }
+        else if (typeof Plotly !== 'undefined') {
+          Plotly.Plots.resize('plotly3dDiv');
+          Plotly.Plots.resize('plotlyHmStress');
+          Plotly.Plots.resize('plotlyHmStrain');
+        }
+      }
+    }, 40);
+  });
+});
+
+// ===================== TAB 1: BASIC INFO & PRELIMINARY R =====================
+function updateTab1() {
+  const nfl = parseInt(document.getElementById('in_nfl').value) || 4;
+  const hfl = parseFloat(document.getElementById('in_hfl').value) || 3.6;
+  const year = parseInt(document.getElementById('in_year').value) || 1989;
+  const stirrup = parseFloat(document.getElementById('in_stirrup').value) || 25;
+  const wallcont = parseFloat(document.getElementById('in_wallcont').value) || 45;
+  const fc = parseFloat(document.getElementById('in_fc').value) || 180;
+
+  const H = nfl * hfl;
+  // Simplified PSERCB-style R score model (threshold >= 60 pass)
+  let rScore = 78.0;
+  const risks = [];
+  if (year < 1997) {
+    const pen = year < 1983 ? 16 : 12;
+    rScore -= pen;
+    risks.push(`興建年代（${year}年）早於 1997 年耐震規範修訂，缺乏韌性細部設計（-${pen}分）`);
+  }
+  if (stirrup > 12) {
+    const pen = (stirrup - 12) * 0.9;
+    rScore -= pen;
+    risks.push(`柱箍筋間距過大（@${stirrup}cm > 12cm），圍束與抗剪韌性不足（-${pen.toFixed(1)}分）`);
+  }
+  if (wallcont < 80) {
+    const pen = (80 - wallcont) * 0.25;
+    rScore -= pen;
+    risks.push(`一樓部分牆體配置不連續（連續率 ${wallcont}%），存在軟弱層疑慮（-${pen.toFixed(1)}分）`);
+  }
+  if (fc < 210) {
+    const pen = (210 - fc) * 0.15;
+    rScore -= pen;
+    risks.push(`混凝土實測強度偏低（${fc} kgf/cm² < 210 kgf/cm²）（-${pen.toFixed(1)}分）`);
+  }
+  if (nfl >= 5) {
+    rScore -= (nfl - 4) * 2.0;
+  }
+  rScore = Math.max(15, Math.min(98, rScore));
+
+  document.getElementById('out_rval').textContent = rScore.toFixed(1);
+  const box = document.getElementById('prelimBox');
+  const badge = document.getElementById('prelimBadge');
+  const note = document.getElementById('out_rnote');
+  if (rScore < 60) {
+    box.className = 'rounded-xl p-4 border-2 bg-rose-50 border-rose-300 space-y-2';
+    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white';
+    badge.textContent = '需進行詳細評估';
+    document.getElementById('out_rval').className = 'text-3xl font-black font-mono-num text-rose-700';
+    note.textContent = 'R 值低於安全標準 60，判定進入第二階段 ETABS 詳細評估';
+  } else {
+    box.className = 'rounded-xl p-4 border-2 bg-emerald-50 border-emerald-300 space-y-2';
+    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white';
+    badge.textContent = '初評尚無顯著疑慮';
+    document.getElementById('out_rval').className = 'text-3xl font-black font-mono-num text-emerald-700';
+    note.textContent = 'R 值達標準值 60 以上，仍建議定期維護檢視';
+  }
+  document.getElementById('out_risks').innerHTML = risks.length
+    ? risks.map(r => `<li>${r}</li>`).join('')
+    : '<li>各項初評檢核指標均符合現行基準，無重大顯著結構弱點。</li>';
+
+  document.getElementById('lbl_elev_info').textContent =
+    `總高 H = ${H.toFixed(1)} m（${nfl} 層 × ${hfl.toFixed(1)} m）｜一樓牆體連續率 ${wallcont}%`;
+
+  // Update Table 1
+  const rocYear = year - 1911;
+  const rows = [
+    ['構造類型', '鋼筋混凝土（RC）造', `鑽心實測強度 f'c = ${fc} kgf/cm²`],
+    ['樓層數與總高', `地上 ${nfl} 層（總高 ${H.toFixed(1)} m）`, `標準層高 ${hfl.toFixed(1)} m，無地下室`],
+    ['興建年代', `民國 ${rocYear} 年（${year} 年）`, year < 1997 ? '早於 1997 年耐震規範修訂' : '適用 1997 年後修訂規範'],
+    ['建築用途', '臺中市中區光復國小（三民路二段148號・第一類地盤）', '公有重要校舍建築（高人員密度）'],
+    ['結構系統', '韌性抗彎矩構架（非韌性舊配筋）', `柱箍筋 @${stirrup} cm；牆體連續率 ${wallcont}%`],
+  ];
+  document.getElementById('basicInfoBody').innerHTML = rows.map(r => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-2 px-3 font-bold text-slate-800">${r[0]}</td>
+      <td class="py-2 px-3 text-slate-700">${r[1]}</td>
+      <td class="py-2 px-3 text-slate-600">${r[2]}</td>
+    </tr>
+  `).join('');
+
+  drawPlanSVG(wallcont);
+  drawElevSVG(nfl, hfl, wallcont);
+  updateTab2();
+}
+
+function drawPlanSVG(wallcont) {
+  const svg = document.getElementById('svgPlan');
+  let s = '';
+  const x0 = 30, y0 = 35, bayX = 50, bayY = 75;
+  // Classroom area & Corridor
+  s += `<rect x="${x0}" y="${y0}" width="${bayX*6}" height="${bayY}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>`;
+  s += `<rect x="${x0}" y="${y0+bayY}" width="${bayX*6}" height="${bayY*0.6}" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>`;
+  s += `<text x="${x0+bayX*3}" y="${y0+bayY*0.52}" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">標準教室空間（X向 6 跨 × 6m）</text>`;
+  s += `<text x="${x0+bayX*3}" y="${y0+bayY*1.36}" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">單邊走廊（短柱效應高風險區）</text>`;
+  // Partition walls along Y
+  const numWalls = Math.round((wallcont / 100) * 7);
+  for (let i = 0; i <= 6; i++) {
+    const x = x0 + i * bayX;
+    if (i < numWalls) {
+      s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+bayY}" stroke="#e11d48" stroke-width="3.5"/>`;
+    } else {
+      s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+bayY}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+    }
+    // Columns
+    s += `<rect x="${x-4.5}" y="${y0-4.5}" width="9" height="9" fill="#0f172a"/>`;
+    s += `<rect x="${x-4.5}" y="${y0+bayY-4.5}" width="9" height="9" fill="#0f172a"/>`;
+    s += `<rect x="${x-4.5}" y="${y0+bayY*1.6-4.5}" width="9" height="9" fill="#0f172a"/>`;
+  }
+  s += `<text x="30" y="205" font-size="9.5" fill="#334155">■ RC柱 (50×50cm)  <tspan fill="#e11d48" font-weight="700">━━</tspan> 隔間/剪力牆  <tspan fill="#94a3b8">┅┅</tspan> 缺牆/開洞區</text>`;
+  svg.innerHTML = s;
+}
+
+function drawElevSVG(nfl, hfl, wallcont) {
+  const svg = document.getElementById('svgElev');
+  let s = '';
+  const baseY = 190, x0 = 42, bayW = 44;
+  const maxH = 152;
+  const fh = Math.min(maxH / nfl, 36);
+  s += `<line x1="15" y1="${baseY}" x2="345" y2="${baseY}" stroke="#334155" stroke-width="2.5"/>`;
+  s += `<text x="20" y="${baseY+14}" font-size="9.5" fill="#475569" font-weight="700">GL ±0.0m（獨立基腳／條形基礎）</text>`;
+
+  for (let f = 1; f <= nfl; f++) {
+    const yBot = baseY - (f - 1) * fh;
+    const yTop = yBot - fh;
+    // Partial walls (simulate discontinuous 1F walls)
+    for (let b = 0; b < 6; b++) {
+      const bx = x0 + b * bayW;
+      const hasWall = (f === 1) ? ((b + 1) / 6 * 100 <= wallcont) : (b === 0 || b === 5 || b === 2 || b === 3);
+      if (hasWall) {
+        s += `<rect x="${bx+2}" y="${yTop+2}" width="${bayW-4}" height="${fh-4}" fill="${f===1?'#fda4af':'#bae6fd'}" stroke="${f===1?'#e11d48':'#0284c7'}" stroke-width="1"/>`;
+      } else {
+        // Window with spandrel (short column risk)
+        s += `<rect x="${bx+3}" y="${yBot - fh*0.42}" width="${bayW-6}" height="${fh*0.40}" fill="#fde68a" opacity="0.85"/>`;
+      }
+    }
+    // Beam
+    s += `<line x1="${x0}" y1="${yTop}" x2="${x0 + 6*bayW}" y2="${yTop}" stroke="#0f172a" stroke-width="2.4"/>`;
+    // Columns
+    for (let c = 0; c <= 6; c++) {
+      const cx = x0 + c * bayW;
+      s += `<line x1="${cx}" y1="${yBot}" x2="${cx}" y2="${yTop}" stroke="#1e293b" stroke-width="2.8"/>`;
+    }
+    s += `<text x="${x0 + 6*bayW + 8}" y="${yTop + 4}" font-size="9.5" fill="#334155" font-weight="700">${f===nfl?'RF':(f+1)+'F'}</text>`;
+  }
+  svg.innerHTML = s;
+}
+
+// ===================== TAB 2: ELF & SPECTRUM =====================
+function updateTab2() {
+  const nfl = parseInt(document.getElementById('in_nfl').value) || 4;
+  const hfl = parseFloat(document.getElementById('in_hfl').value) || 3.6;
+  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.80;
+  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.45;
+  const Ct = parseFloat(document.getElementById('in_ct').value) || 0.075;
+  const I = parseFloat(document.getElementById('in_I').value) || 1.25;
+  const Ra = parseFloat(document.getElementById('in_R').value) || 3.2;
+  const wi = parseFloat(document.getElementById('in_wi').value) || 4200;
+  const kexp = parseFloat(document.getElementById('in_kexp').value) || 1.0;
+
+  const H = nfl * hfl;
+  const T1 = Ct * Math.pow(H, 0.75);
+  const T0 = SD1 / SDS;
+  currentAD = 0.4 * SDS;
+
+  function saFunc(t) {
+    if (t <= 0.2 * T0) return SDS * (0.4 + 3 * t / T0);
+    if (t <= T0) return SDS;
+    if (t <= 2.5 * T0) return SD1 / t;
+    return 0.4 * SDS;
+  }
+  const SaT1 = saFunc(T1);
+  const Cs = (SaT1 * I) / (1.4 * Ra);
+  const Wtot = wi * nfl;
+  const Vbase = Cs * Wtot;
+
+  const floors = [];
+  let sumWH = 0;
+  for (let i = 1; i <= nfl; i++) {
+    const hi = i * hfl;
+    const whk = wi * Math.pow(hi, kexp);
+    sumWH += whk;
+    floors.push({ idx: i, name: `${i}F`, hi, wi, whk });
+  }
+  let cumV = 0;
+  for (let i = floors.length - 1; i >= 0; i--) {
+    floors[i].Fi = Vbase * floors[i].whk / sumWH;
+    cumV += floors[i].Fi;
+    floors[i].Vi = cumV;
+  }
+
+  document.getElementById('elf_t1').textContent = `${H.toFixed(1)} m / ${T1.toFixed(3)} s`;
+  document.getElementById('elf_sa').textContent = `${T0.toFixed(3)} s / ${SaT1.toFixed(3)} g`;
+  document.getElementById('elf_ad').textContent = `${currentAD.toFixed(3)} g`;
+  document.getElementById('elf_cs').textContent = Cs.toFixed(3);
+  document.getElementById('elf_v').textContent = `${Math.round(Wtot).toLocaleString()} / ${Math.round(Vbase).toLocaleString()} kN`;
+
+  // Table
+  document.getElementById('elfTableBody').innerHTML = floors.slice().reverse().map(f => `
+    <tr class="hover:bg-slate-50">
+      <td class="py-1.5 px-3 font-bold text-slate-800">${f.name}</td>
+      <td class="py-1.5 px-3">${f.hi.toFixed(1)}</td>
+      <td class="py-1.5 px-3">${f.wi.toLocaleString()}</td>
+      <td class="py-1.5 px-3">${Math.round(f.whk).toLocaleString()}</td>
+      <td class="py-1.5 px-3 font-bold text-sky-700">${f.Fi.toFixed(1)}</td>
+      <td class="py-1.5 px-3 font-bold text-rose-700">${f.Vi.toFixed(1)}</td>
+    </tr>
+  `).join('');
+
+  // Spectrum Chart
+  const tArr = [], saArr = [];
+  for (let t = 0; t <= 2.201; t += 0.05) {
+    tArr.push(Number(t.toFixed(2)));
+    saArr.push(Number(saFunc(t).toFixed(3)));
+  }
+  if (charts.elfSpec) charts.elfSpec.destroy();
+  charts.elfSpec = new Chart(document.getElementById('chartELFSpec'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: '設計反應譜 Sa(T)', data: tArr.map((t,i)=>({x:t,y:saArr[i]})), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, pointRadius: 0, borderWidth: 2.5 },
+        { label: `光復國小 T1=${T1.toFixed(3)}s`, data: [{x:T1, y:SaT1}], borderColor: '#0f172a', backgroundColor: '#e11d48', pointRadius: 7, showLine: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 2.2, title: { display: true, text: '振動週期 T (sec)' } },
+        y: { min: 0, max: 1.2, title: { display: true, text: '譜加速度 Sa (g)' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Force & Shear Chart
+  if (charts.elfForce) charts.elfForce.destroy();
+  const fRev = floors.slice().reverse();
+  charts.elfForce = new Chart(document.getElementById('chartELFForce'), {
+    type: 'bar',
+    data: {
+      labels: fRev.map(f => f.name),
+      datasets: [
+        { label: '樓層分配側力 Fi (kN)', data: fRev.map(f => +f.Fi.toFixed(1)), backgroundColor: '#0284c7', borderRadius: 4 },
+        { label: '累積樓層剪力 Vi (kN)', data: fRev.map(f => +f.Vi.toFixed(1)), backgroundColor: '#f43f5e', borderRadius: 4 }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { title: { display: true, text: '水平力 / 剪力 (kN)' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  updateTab3();
+  updateTab5();
+}
+
+// ===================== TAB 3: PUSHOVER & DETAILED ASSESSMENT =====================
+function setPoDir(dir) {
+  poDir = dir;
+  document.getElementById('btnPoX').className = dir === 'X'
+    ? 'py-2 rounded-lg font-bold bg-rose-600 text-white shadow'
+    : 'py-2 rounded-lg font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+  document.getElementById('btnPoY').className = dir === 'Y'
+    ? 'py-2 rounded-lg font-bold bg-amber-600 text-white shadow'
+    : 'py-2 rounded-lg font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+
+  if (dir === 'X') {
+    setPair('poK', 24000); setPair('poFy', 2100); setPair('poAlpha', 0.05); setPair('poDu', 18.5); setPair('poDisp', 18.5);
+  } else {
+    setPair('poK', 28000); setPair('poFy', 2380); setPair('poAlpha', 0.06); setPair('poDu', 20.5); setPair('poDisp', 20.5);
+  }
+  updateTab3();
+}
+
+function setPair(key, val) {
+  const sl = document.getElementById('sl_' + key);
+  const inp = document.getElementById('in_' + key);
+  if (sl) sl.value = val;
+  if (inp) inp.value = val;
+}
+
+function buildBilinear(K, Fy, alpha, du_cm) {
+  const dy_m = Fy / K;
+  const dy_cm = dy_m * 100;
+  const pts = [];
+  const steps = 40;
+  for (let i = 0; i <= steps; i++) {
+    const d = (du_cm * i) / steps;
+    const dm = d / 100;
+    const v = dm <= dy_m ? K * dm : Fy + alpha * K * (dm - dy_m);
+    pts.push({ x: +d.toFixed(2), y: +v.toFixed(1) });
+  }
+  return { pts, dy_cm, vu: pts[pts.length - 1].y };
+}
+
+function updateTab3() {
+  const K = parseFloat(document.getElementById('in_poK').value) || 24000;
+  const Fy = parseFloat(document.getElementById('in_poFy').value) || 2100;
+  const alpha = parseFloat(document.getElementById('in_poAlpha').value) || 0.05;
+  const du = parseFloat(document.getElementById('in_poDu').value) || 18.5;
+  let disp = parseFloat(document.getElementById('in_poDisp').value) || 0;
+  if (disp > du) { disp = du; setPair('poDisp', du); }
+
+  const active = buildBilinear(K, Fy, alpha, du);
+  const other = poDir === 'X'
+    ? buildBilinear(28000, 2380, 0.06, 20.5)
+    : buildBilinear(24000, 2100, 0.05, 18.5);
+
+  // Calibrated Ac formula: at X defaults (K=24000, Fy=2100, du=18.5) -> Ac = 0.280g; Y defaults -> 0.310g
+  const mu_u = du / active.dy_cm;
+  const acActive = Math.min(0.65, 0.280 * (Fy / 2100) * Math.pow(mu_u / (18.5 / (2100/24000*100)), 0.35));
+  const acX = poDir === 'X' ? acActive : 0.280;
+  const acY = poDir === 'Y' ? acActive : 0.310;
+
+  document.getElementById('kpi_acx').textContent = `${acX.toFixed(3)} g`;
+  document.getElementById('kpi_acy').textContent = `${acY.toFixed(3)} g`;
+  document.getElementById('kpi_ad_po').textContent = `${currentAD.toFixed(3)} g`;
+
+  const stX = document.getElementById('kpi_acx_st');
+  stX.textContent = acX < currentAD ? `＜ ${currentAD.toFixed(2)}g（耐震不足）` : `≥ ${currentAD.toFixed(2)}g（符合規範）`;
+  stX.className = acX < currentAD ? 'text-xs font-bold mt-0.5 text-rose-700' : 'text-xs font-bold mt-0.5 text-emerald-700';
+
+  const stY = document.getElementById('kpi_acy_st');
+  stY.textContent = acY < currentAD ? `＜ ${currentAD.toFixed(2)}g（耐震不足）` : `≥ ${currentAD.toFixed(2)}g（符合規範）`;
+  stY.className = acY < currentAD ? 'text-xs font-bold mt-0.5 text-amber-700' : 'text-xs font-bold mt-0.5 text-emerald-700';
+
+  // Cursor calculation
+  const dm = disp / 100;
+  const dy_m = Fy / K;
+  const vCur = dm <= dy_m ? K * dm : Fy + alpha * K * (dm - dy_m);
+  const muCur = disp / active.dy_cm;
+  const Hcm = (parseInt(document.getElementById('in_nfl').value) || 4) * (parseFloat(document.getElementById('in_hfl').value) || 3.6) * 100;
+  document.getElementById('kpi_mu').textContent = muCur.toFixed(2);
+  let stg = '線彈性階段（無塑鉸）';
+  if (muCur >= 1.9) stg = '崩塌防止極限點 (CP) — 柱端塑鉸失穩';
+  else if (muCur >= 1.4) stg = '生命安全階段 (LS) — 梁柱塑鉸擴展';
+  else if (muCur >= 1.0) stg = '初始屈服階段 (B → IO) — 進入非線性';
+  document.getElementById('kpi_stage').textContent = stg;
+  document.getElementById('poCursorInfo').textContent =
+    `基底剪力 V = ${vCur.toFixed(0)} kN｜屈服位移 Δy = ${active.dy_cm.toFixed(2)} cm｜屋頂位移角 = ${(disp/Hcm*100).toFixed(2)}%`;
+
+  // Pushover Chart
+  if (charts.pushXY) charts.pushXY.destroy();
+  charts.pushXY = new Chart(document.getElementById('chartPushXY'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: `目前檢視：${poDir}向容量曲線`, data: active.pts, borderColor: poDir==='X'?'#e11d48':'#d97706', borderWidth: 3, pointRadius: 0 },
+        { label: `對照：${poDir==='X'?'Y':'X'}向容量曲線`, data: other.pts, borderColor: '#64748b', borderDash: [6,4], borderWidth: 2, pointRadius: 0 },
+        { label: '屈服點 (Δy, Fy)', data: [{x: +active.dy_cm.toFixed(2), y: Fy}], backgroundColor: '#0284c7', borderColor: '#0f172a', pointRadius: 7, showLine: false },
+        { label: '目前位移游標', data: [{x: disp, y: +vCur.toFixed(1)}], backgroundColor: '#facc15', borderColor: '#0f172a', borderWidth: 2, pointRadius: 8, showLine: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 120 },
+      scales: {
+        x: { type: 'linear', min: 0, max: 36, title: { display: true, text: '屋頂位移 Δ (cm)' } },
+        y: { min: 0, max: 5200, title: { display: true, text: '基底剪力 Base Shear V (kN)' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  // ADRS Capacity Spectrum Chart (Sa vs Sd)
+  const Wtot = (parseInt(document.getElementById('in_nfl').value) || 4) * (parseFloat(document.getElementById('in_wi').value) || 4200);
+  const PF = 1.28; // modal participation factor for 4-story frame
+  const alpha1 = 0.82;
+  const capADRS = active.pts.map(p => ({ x: +(p.x / PF).toFixed(2), y: +(p.y / (alpha1 * Wtot)).toFixed(3) }));
+
+  // Demand Spectrum in ADRS: Sd = Sa * g * T^2 / (4 pi^2) * 100 (cm)
+  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.80;
+  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.45;
+  const T0 = SD1 / SDS;
+  const demADRS = [];
+  for (let t = 0.05; t <= 1.8; t += 0.05) {
+    let sa = t <= 0.2*T0 ? SDS*(0.4+3*t/T0) : (t <= T0 ? SDS : (t <= 2.5*T0 ? SD1/t : 0.4*SDS));
+    // Reduced demand (damping ~ 15% equivalent)
+    const saRed = sa * 0.72;
+    const sd = saRed * 981 * t * t / (4 * Math.PI * Math.PI);
+    demADRS.push({ x: +sd.toFixed(2), y: +saRed.toFixed(3) });
+  }
+
+  if (charts.adrs) charts.adrs.destroy();
+  charts.adrs = new Chart(document.getElementById('chartADRS'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: `結構容量譜 (${poDir}向, Ac=${acActive.toFixed(3)}g)`, data: capADRS, borderColor: '#e11d48', borderWidth: 3, pointRadius: 0 },
+        { label: `折減設計需求譜 (AD=${currentAD.toFixed(2)}g)`, data: demADRS, borderColor: '#0284c7', borderDash: [5,4], borderWidth: 2.5, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 25, title: { display: true, text: '等效譜位移 Sd (cm)' } },
+        y: { min: 0, max: 0.75, title: { display: true, text: '等效譜加速度 Sa (g)' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+
+// ===================== TAB 4: SOFT/WEAK STORY & MOHR CIRCLE =====================
+function updateSoftWeak() {
+  const k1 = parseFloat(document.getElementById('in_k1').value) || 102;
+  const vc1 = parseFloat(document.getElementById('in_vc1').value) || 250;
+  const kArr = [132, 148, 152, k1]; // 4F, 3F, 2F, 1F
+  const vdArr = [125, 228, 315, 382];
+  const vcArr = [260, 290, 290, vc1];
+  const ratios = vcArr.map((v, i) => +(v / vdArr[i]).toFixed(3));
+
+  const softRatio = k1 / 152;
+  const weakRatio = ratios[3] / ratios[2];
+
+  document.getElementById('valSoft').textContent = softRatio.toFixed(3);
+  const isSoft = softRatio < 0.70;
+  document.getElementById('boxSoft').className = `p-3 rounded-xl border ${isSoft?'bg-rose-50 border-rose-300':'bg-emerald-50 border-emerald-300'}`;
+  document.getElementById('valSoft').className = `text-xl font-black font-mono-num mt-0.5 ${isSoft?'text-rose-700':'text-emerald-700'}`;
+  document.getElementById('msgSoft').textContent = isSoft ? '< 0.70（判定軟層！）' : '≥ 0.70（非軟層）';
+  document.getElementById('msgSoft').className = `text-xs font-bold ${isSoft?'text-rose-700':'text-emerald-700'}`;
+
+  document.getElementById('valWeak').textContent = weakRatio.toFixed(3);
+  const isWeak = weakRatio < 0.80;
+  document.getElementById('boxWeak').className = `p-3 rounded-xl border ${isWeak?'bg-rose-50 border-rose-300':'bg-emerald-50 border-emerald-300'}`;
+  document.getElementById('valWeak').className = `text-xl font-black font-mono-num mt-0.5 ${isWeak?'text-rose-700':'text-emerald-700'}`;
+  document.getElementById('msgWeak').textContent = isWeak ? '< 0.80（判定弱層！）' : '≥ 0.80（非弱層）';
+  document.getElementById('msgWeak').className = `text-xs font-bold ${isWeak?'text-rose-700':'text-emerald-700'}`;
+
+  if (charts.softWeak) charts.softWeak.destroy();
+  charts.softWeak = new Chart(document.getElementById('chartSoftWeak'), {
+    type: 'bar',
+    data: {
+      labels: ['4F', '3F', '2F', '1F'],
+      datasets: [
+        { label: '層間勁度 ki (tf/cm)', data: kArr, backgroundColor: kArr.map((v,i)=>i===3 && isSoft ? '#e11d48' : '#0284c7'), yAxisID: 'yK', borderRadius: 4 },
+        { label: '剪力容量/需求比 Vc/Vd', data: ratios, type: 'line', borderColor: '#d97706', backgroundColor: '#f59e0b', borderWidth: 2.8, pointRadius: 6, yAxisID: 'yR' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        yK: { position: 'left', min: 0, max: 240, title: { display: true, text: '層間勁度 (tf/cm)' } },
+        yR: { position: 'right', min: 0, max: 2.5, grid: { drawOnChartArea: false }, title: { display: true, text: '容量/需求比 Vc/Vd' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+
+function presetMohr(mode) {
+  if (mode === 'before') {
+    setPair('sig1', 147); setPair('sig3', 0); setPair('coh', 0.3); setPair('phi', 35);
+  } else {
+    setPair('sig1', 59); setPair('sig3', 23); setPair('coh', 0.5); setPair('phi', 35);
+  }
+  updateMohr();
+}
+
+function updateMohr() {
+  const s1 = parseFloat(document.getElementById('in_sig1').value) || 147;
+  const s3 = parseFloat(document.getElementById('in_sig3').value) || 0;
+  const c = parseFloat(document.getElementById('in_coh').value) || 0.3;
+  const phiDeg = parseFloat(document.getElementById('in_phi').value) || 35;
+
+  const center = 0.5 * (s1 + s3);
+  const radius = 0.5 * Math.abs(s1 - s3);
+  const phi = phiDeg * Math.PI / 180;
+  const rAllow = c * Math.cos(phi) + center * Math.sin(phi);
+  const fail = radius > rAllow;
+
+  const box = document.getElementById('mohrBox');
+  const badge = document.getElementById('mohrBadge');
+  box.className = `p-3.5 rounded-xl border-2 text-xs space-y-1 ${fail ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-300'}`;
+  badge.className = `px-2.5 py-0.5 rounded-full font-bold text-white ${fail ? 'bg-rose-600' : 'bg-emerald-600'}`;
+  badge.textContent = fail ? 'FAIL = True（超出破壞包絡線）' : 'FAIL = False（安全區內）';
+  document.getElementById('mohrDetail').textContent =
+    `圓心 = ${center.toFixed(1)} MPa｜最大剪應力半徑 R = ${radius.toFixed(1)} MPa ${fail ? '>' : '≤'} 允許半徑 ${rAllow.toFixed(1)} MPa`;
+
+  const circlePts = [];
+  for (let a = 0; a <= 360; a += 5) {
+    const rad = a * Math.PI / 180;
+    circlePts.push({ x: +(center + radius * Math.cos(rad)).toFixed(2), y: +(radius * Math.sin(rad)).toFixed(2) });
+  }
+  const maxX = Math.max(s1 + 25, 90);
+  const envPos = [{ x: 0, y: c }, { x: maxX, y: +(c + maxX * Math.tan(phi)).toFixed(2) }];
+  const envNeg = [{ x: 0, y: -c }, { x: maxX, y: +(-(c + maxX * Math.tan(phi))).toFixed(2) }];
+
+  if (charts.mohr) charts.mohr.destroy();
+  charts.mohr = new Chart(document.getElementById('chartMohr'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        { label: '莫耳圓 (Mohr Circle)', data: circlePts, showLine: true, borderColor: fail ? '#e11d48' : '#0284c7', borderWidth: 2.8, pointRadius: 0 },
+        { label: '破壞包絡線 (+τ = c + σ tanφ)', data: envPos, showLine: true, borderColor: '#f97316', borderWidth: 2.2, pointRadius: 0 },
+        { label: '破壞包絡線 (-τ)', data: envNeg, showLine: true, borderColor: '#16a34a', borderWidth: 2.2, pointRadius: 0 },
+        { label: '主應力點 (σ3, σ1)', data: [{x:s3, y:0}, {x:s1, y:0}], backgroundColor: '#0f172a', pointRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 120 },
+      scales: {
+        x: { min: -5, max: maxX, title: { display: true, text: '正應力 Normal Stress σ (MPa)' } },
+        y: { min: -maxX*0.72, max: maxX*0.72, title: { display: true, text: '剪應力 Shear Stress τ (MPa)' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+
+// ===================== TAB 5: RETROFIT COMPARISON =====================
+function updateTab5() {
+  const useCFRP = document.getElementById('chk_cfrp').checked;
+  const nCFRP = parseInt(document.getElementById('in_cfrp').value) || 3;
+  const useSW = document.getElementById('chk_sw').checked;
+  const nSW = parseInt(document.getElementById('in_sw').value) || 4;
+  const useFT = document.getElementById('chk_ft').checked;
+
+  // Baseline Before Retrofit (X-dir)
+  const K0 = 24000, Fy0 = 2100, a0 = 0.05, du0 = 18.5;
+  const ftEff = useFT ? 1.0 : 0.80;
+
+  let K1 = K0, Fy1 = Fy0, a1 = a0, du1 = du0;
+  if (useSW) {
+    K1 += nSW * 5500 * ftEff;
+    Fy1 += nSW * 320 * ftEff;
+    a1 += 0.02;
+  }
+  if (useCFRP) {
+    Fy1 += nCFRP * 35;
+    du1 += nCFRP * 3.6; // major ductility boost
+    a1 += 0.01;
+  }
+
+  const beforeC = buildBilinear(K0, Fy0, a0, du0);
+  const afterC = buildBilinear(K1, Fy1, a1, du1);
+  const muAfter = du1 / afterC.dy_cm;
+  const muBefore = du0 / beforeC.dy_cm;
+
+  // Ac improvement
+  let acX_after = 0.280;
+  let acY_after = 0.310;
+  if (useSW) { acX_after += nSW * 0.026 * ftEff; acY_after += nSW * 0.018 * ftEff; }
+  if (useCFRP) { acX_after += nCFRP * 0.013; acY_after += nCFRP * 0.008; }
+
+  const pass = (acX_after >= currentAD) && (acY_after >= currentAD);
+  document.getElementById('ret_acx').textContent = `${acX_after.toFixed(3)} g`;
+  document.getElementById('ret_acy').textContent = `${acY_after.toFixed(3)} g`;
+  document.getElementById('ret_fy').textContent = `${Math.round(Fy1).toLocaleString()} kN`;
+  document.getElementById('ret_mu').textContent = muAfter.toFixed(2);
+
+  const box = document.getElementById('retVerdict');
+  const badge = document.getElementById('retBadge');
+  box.className = `p-4 rounded-xl border-2 space-y-1.5 ${pass ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-400'}`;
+  badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold text-white ${pass ? 'bg-emerald-600' : 'bg-rose-600'}`;
+  badge.textContent = pass ? `耐震能力合格 (≥ ${currentAD.toFixed(2)}g)` : `仍低於需求 (${currentAD.toFixed(2)}g)`;
+
+  if (charts.retCurve) charts.retCurve.destroy();
+  charts.retCurve = new Chart(document.getElementById('chartRetCurve'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: `補強前 (K=${K0}, Fy=${Fy0}, μ=${muBefore.toFixed(2)})`, data: beforeC.pts, borderColor: '#e11d48', borderDash: [6,4], borderWidth: 2.6, pointRadius: 0 },
+        { label: `補強後 (K=${Math.round(K1)}, Fy=${Math.round(Fy1)}, μ=${muAfter.toFixed(2)})`, data: afterC.pts, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.08)', fill: true, borderWidth: 3, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { type: 'linear', min: 0, max: 38, title: { display: true, text: '屋頂位移 Δ (cm)' } },
+        y: { min: 0, max: 5500, title: { display: true, text: '基底剪力 Base Shear V (kN)' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  if (charts.retBar) charts.retBar.destroy();
+  charts.retBar = new Chart(document.getElementById('chartRetBar'), {
+    type: 'bar',
+    data: {
+      labels: ['X 向耐震能力 Ac', 'Y 向耐震能力 Ac'],
+      datasets: [
+        { label: '規範需求 AD (g)', data: [currentAD, currentAD], backgroundColor: '#94a3b8', borderRadius: 4 },
+        { label: '補強前 Ac (g)', data: [0.28, 0.31], backgroundColor: '#e11d48', borderRadius: 4 },
+        { label: '補強後 Ac (g)', data: [+acX_after.toFixed(3), +acY_after.toFixed(3)], backgroundColor: '#059669', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 0.55, title: { display: true, text: '地表加速度 (g)' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+}
+
+function copyPythonCode() {
+  const txt = document.getElementById('pyCodeBlock').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.getElementById('btnCopyPy');
+    btn.textContent = '已複製！可直接貼上 Google Colab';
+    setTimeout(() => { btn.textContent = '一鍵複製 Python 程式碼'; }, 2200);
+  });
+}
+
+// ===================== RESET & INIT =====================
+function resetAllDefaults() {
+  const defs = {
+    nfl: 4, hfl: 3.6, year: 1989, stirrup: 25, wallcont: 45, fc: 180,
+    sds: 0.80, sd1: 0.45, ct: 0.075, I: 1.25, R: 3.2, wi: 4200, kexp: 1.0,
+    poK: 24000, poFy: 2100, poAlpha: 0.05, poDu: 18.5, poDisp: 18.5,
+    k1: 102, vc1: 250,
+    sig1: 147, sig3: 0, coh: 0.3, phi: 35,
+    cfrp: 3, sw: 4
+  };
+  Object.entries(defs).forEach(([k, v]) => setPair(k, v));
+  document.getElementById('chk_cfrp').checked = true;
+  document.getElementById('chk_sw').checked = true;
+  document.getElementById('chk_ft').checked = true;
+  poDir = 'X';
+  setPoDir('X');
+  updateTab1();
+  updateSoftWeak();
+  updateMohr();
+  updateTab5();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  ['nfl','hfl','year','stirrup','wallcont','fc'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateTab1));
+  ['sds','sd1','ct','I','R','wi','kexp'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateTab2));
+  ['poK','poFy','poAlpha','poDu','poDisp'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateTab3));
+  ['k1','vc1'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateSoftWeak));
+  ['sig1','sig3','coh','phi'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateMohr));
+  ['cfrp','sw'].forEach(k => bindPair('sl_'+k, 'in_'+k, updateTab5));
+  bindPair('sl_mag3d', 'in_mag3d', () => { if (view3dMode !== 'deform') set3DView('deform'); else render3DPlotly(); });
+  resetAllDefaults();
+});
+
+// ===================== TAB 3D: OPENSEESPY 3D INTERACTIVE MODEL =====================
+const OS3D = {"conc":{"x":[5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,25.0,35.0,45.0,55.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0],"y":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0],"z":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0]},"rebar":{"x":[15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0,15.0,65.0],"y":[25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0,25.0,25.0,55.0,55.0],"z":[5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,85.0,85.0,85.0,85.0,95.0,95.0,95.0,95.0,105.0,105.0,105.0,105.0,115.0,115.0,115.0,115.0,125.0,125.0,125.0,125.0,135.0,135.0,135.0,135.0,145.0,145.0,145.0,145.0,155.0,155.0,155.0,155.0]},"fix":{"x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0],"y":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0],"z":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"cone":{"x":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0],"y":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0],"z":[160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0],"u":[39.06,78.12,78.12,78.12,78.12,78.12,78.12,78.12,39.06,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,39.06,78.12,78.12,78.12,78.12,78.12,78.12,78.12,39.06],"v":[39.06,78.12,78.12,78.12,78.12,78.12,78.12,78.12,39.06,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,78.12,156.25,156.25,156.25,156.25,156.25,156.25,156.25,78.12,39.06,78.12,78.12,78.12,78.12,78.12,78.12,78.12,39.06],"w":[-390.62,-781.25,-781.25,-781.25,-781.25,-781.25,-781.25,-781.25,-390.62,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-781.25,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-1562.5,-781.25,-390.62,-781.25,-781.25,-781.25,-781.25,-781.25,-781.25,-781.25,-390.62]},"wire":{"ox":[0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,null,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,null],"oy":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,70.0,60.0,50.0,40.0,30.0,20.0,10.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,null,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,null,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,null],"oz":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,10.0,null,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,null,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,30.0,null,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,40.0,null,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,50.0,null,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,60.0,null,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,70.0,null,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,80.0,null,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,90.0,null,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,null,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,110.0,null,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,120.0,null,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,130.0,null,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,140.0,null,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,150.0,null,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,160.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,null,0.0,10.0,20.0,30.0,40.0,50.0,60.0,70.0,80.0,90.0,100.0,110.0,120.0,130.0,140.0,150.0,160.0,null],"dx":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.00302,0.00188,0.00143,0.00126,0.00117,0.00115,0.00114,0.00132,0.00191,0.00304,0.00382,0.00468,0.00558,0.00584,0.00652,0.00701,0.00703,0.00415,0.0027,0.00187,0.00117,0.00054,-0.00013,-0.00096,-0.0021,-0.00121,-0.00045,0.00039,0.00097,0.00155,0.00225,0.00276,0.00302,null,0.00599,0.00505,0.0044,0.00409,0.00396,0.00397,0.00409,0.00442,0.0049,0.00635,0.00744,0.00859,0.0097,0.01024,0.01083,0.01142,0.01145,0.00898,0.00678,0.00521,0.00396,0.00284,0.00171,0.00049,-0.00056,0.00063,0.00168,0.00267,0.00354,0.00432,0.00507,0.00571,0.00599,null,0.01004,0.00918,0.00858,0.00825,0.00812,0.00818,0.00839,0.00876,0.00926,0.01082,0.01209,0.01331,0.01449,0.01515,0.01574,0.01625,0.01635,0.01391,0.01165,0.00974,0.00812,0.00668,0.00532,0.00404,0.00296,0.00429,0.00546,0.00653,0.00751,0.00837,0.00911,0.00972,0.01004,null,0.01507,0.01434,0.01383,0.01354,0.01346,0.01357,0.01383,0.01424,0.01477,0.01635,0.01769,0.0189,0.02002,0.02077,0.02137,0.02174,0.0218,0.01946,0.01724,0.01524,0.01346,0.01187,0.01042,0.00912,0.00804,0.00937,0.01053,0.01162,0.01263,0.01349,0.0142,0.01475,0.01507,null,0.02103,0.02044,0.02004,0.01983,0.01981,0.01997,0.02028,0.02073,0.02129,0.02283,0.02414,0.02529,0.02635,0.02709,0.02766,0.02796,0.02797,0.02574,0.02359,0.02162,0.01981,0.01818,0.01672,0.01543,0.01435,0.01561,0.01673,0.01779,0.01875,0.01958,0.02024,0.02074,0.02103,null,0.02785,0.0274,0.02711,0.02699,0.02705,0.02726,0.02762,0.02811,0.02871,0.03016,0.0314,0.03247,0.03345,0.03413,0.03466,0.03491,0.0349,0.03278,0.03073,0.02882,0.02705,0.02544,0.02401,0.02273,0.02166,0.02282,0.02387,0.02486,0.02576,0.02652,0.02713,0.02758,0.02785,null,0.03543,0.03511,0.03495,0.03494,0.03507,0.03536,0.03577,0.03631,0.03694,0.03828,0.03941,0.04039,0.04128,0.0419,0.04237,0.04259,0.04256,0.04055,0.0386,0.03678,0.03507,0.03352,0.03212,0.03087,0.02981,0.03085,0.03182,0.03272,0.03353,0.03423,0.03477,0.03517,0.03543,null,0.04367,0.0435,0.04346,0.04356,0.0438,0.04417,0.04465,0.04524,0.0459,0.0471,0.04812,0.049,0.0498,0.05034,0.05076,0.05096,0.05092,0.04903,0.04718,0.04544,0.0438,0.04229,0.04093,0.0397,0.03865,0.03959,0.04046,0.04127,0.04198,0.04261,0.0431,0.04344,0.04367,null,0.0525,0.05246,0.05256,0.05279,0.05315,0.05362,0.05417,0.05482,0.05552,0.05658,0.05745,0.05823,0.05894,0.0594,0.05977,0.05996,0.05993,0.05815,0.0564,0.05474,0.05315,0.05167,0.05033,0.04913,0.04809,0.04891,0.0497,0.05042,0.05103,0.05159,0.05201,0.0523,0.0525,null,0.06182,0.06193,0.06217,0.06254,0.06303,0.06362,0.06427,0.06498,0.06572,0.06661,0.06733,0.06799,0.06861,0.06899,0.06932,0.06952,0.06952,0.06785,0.06619,0.06459,0.06303,0.06158,0.06024,0.05905,0.05801,0.05875,0.05947,0.0601,0.0606,0.0611,0.06145,0.06167,0.06182,null,0.07156,0.07182,0.07222,0.07275,0.07339,0.0741,0.07484,0.07562,0.07641,0.07711,0.07766,0.07819,0.07872,0.07902,0.07932,0.07956,0.07962,0.07805,0.07647,0.07492,0.07339,0.07193,0.07059,0.06939,0.06835,0.06903,0.0697,0.07025,0.07066,0.07108,0.07136,0.07148,0.07156,null,0.08169,0.08211,0.08267,0.08335,0.08414,0.08497,0.0858,0.08663,0.08748,0.08797,0.08833,0.0887,0.08913,0.08936,0.08967,0.08998,0.09012,0.08864,0.08715,0.08565,0.08414,0.08267,0.08132,0.08011,0.07905,0.0797,0.08036,0.08087,0.08119,0.08153,0.0817,0.08171,0.08169,null,0.0922,0.09279,0.09348,0.09428,0.0952,0.09615,0.09702,0.09788,0.0988,0.09907,0.0992,0.09938,0.09968,0.09986,0.10021,0.10061,0.10089,0.09947,0.0981,0.0967,0.0952,0.09373,0.0924,0.0912,0.09012,0.09079,0.09147,0.09196,0.09219,0.09244,0.09247,0.09234,0.0922,null,0.10314,0.1039,0.10469,0.10552,0.10648,0.10747,0.10837,0.10927,0.11029,0.11027,0.11014,0.11009,0.11023,0.11039,0.11077,0.11131,0.11181,0.11043,0.10919,0.10791,0.10648,0.10508,0.10387,0.10274,0.10161,0.10238,0.1031,0.10356,0.10372,0.10386,0.10374,0.10342,0.10314,null,0.11462,0.11555,0.11638,0.11705,0.11779,0.11867,0.1197,0.12089,0.12206,0.12185,0.12088,0.12071,0.12131,0.12076,0.12109,0.12226,0.12291,0.12157,0.12027,0.11903,0.11779,0.11669,0.11581,0.11487,0.11377,0.11445,0.11548,0.11583,0.1154,0.11589,0.11569,0.11485,0.11462,null,0.12703,0.12793,0.12836,0.12862,0.12877,0.12937,0.1309,0.13287,0.1347,0.13451,0.13513,0.1346,0.13372,0.13486,0.13465,0.13412,0.13486,0.1331,0.13123,0.12965,0.12877,0.12834,0.12803,0.1277,0.12687,0.1274,0.12634,0.12613,0.1276,0.12639,0.12585,0.12701,0.12703,null,0.0,0.00302,0.00599,0.01004,0.01507,0.02103,0.02785,0.03543,0.04367,0.0525,0.06182,0.07156,0.08169,0.0922,0.10314,0.11462,0.12703,null,0.0,0.00191,0.0049,0.00926,0.01477,0.02129,0.02871,0.03694,0.0459,0.05552,0.06572,0.07641,0.08748,0.0988,0.11029,0.12206,0.1347,null,0.0,-0.0021,-0.00056,0.00296,0.00804,0.01435,0.02166,0.02981,0.03865,0.04809,0.05801,0.06835,0.07905,0.09012,0.10161,0.11377,0.12687,null,0.0,0.00703,0.01145,0.01635,0.0218,0.02797,0.0349,0.04256,0.05092,0.05993,0.06952,0.07962,0.09012,0.10089,0.11181,0.12291,0.13486,null,0.0,0.00175,0.00485,0.00922,0.01466,0.02103,0.02823,0.03618,0.04481,0.05404,0.0638,0.07404,0.08466,0.09561,0.10678,0.11797,0.12877,null],"dy":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.00284,0.00273,0.0024,0.00197,0.00149,0.00096,0.00033,-0.00042,-0.00147,-0.00078,-0.0,0.00031,0.00104,0.00196,0.00244,0.00436,0.00725,0.00704,0.00676,0.00633,0.00587,0.00532,0.00469,0.00389,0.00293,0.0019,0.0013,0.0012,0.00104,0.00108,0.00114,0.00167,0.00284,null,0.0059,0.00593,0.00562,0.00513,0.0045,0.00375,0.00288,0.00182,0.0005,0.00118,0.00219,0.00302,0.00414,0.00551,0.00694,0.00938,0.01189,0.01192,0.01168,0.01123,0.0106,0.00985,0.00894,0.00781,0.00649,0.0056,0.00481,0.0044,0.00414,0.00414,0.00432,0.00496,0.0059,null,0.01043,0.0105,0.01025,0.00978,0.00911,0.00829,0.0073,0.00613,0.00467,0.00539,0.00647,0.00753,0.00893,0.01065,0.01242,0.01484,0.01729,0.0173,0.01712,0.01668,0.01603,0.01519,0.01417,0.01293,0.01153,0.01063,0.00983,0.00929,0.00893,0.00888,0.00906,0.00959,0.01043,null,0.01631,0.0164,0.01621,0.01578,0.01513,0.01431,0.0133,0.01209,0.0106,0.01133,0.01245,0.01364,0.01517,0.017,0.01891,0.02128,0.02361,0.02358,0.02339,0.02298,0.02235,0.02151,0.02049,0.01927,0.0179,0.017,0.01618,0.01558,0.01517,0.01506,0.01518,0.01561,0.01631,null,0.02345,0.02354,0.02339,0.02301,0.02241,0.02162,0.02063,0.01944,0.01799,0.01874,0.01987,0.02111,0.02266,0.02451,0.02643,0.02872,0.03095,0.03089,0.03069,0.03029,0.02969,0.0289,0.02793,0.02678,0.02549,0.02458,0.02374,0.02311,0.02266,0.0225,0.02256,0.02288,0.02345,null,0.0317,0.0318,0.03168,0.03134,0.0308,0.03006,0.02913,0.02799,0.02662,0.02739,0.02852,0.02975,0.03127,0.03307,0.03494,0.03714,0.03926,0.03917,0.03897,0.03859,0.03803,0.0373,0.03642,0.03537,0.03418,0.03326,0.0324,0.03176,0.03127,0.03106,0.03106,0.03127,0.0317,null,0.04096,0.04106,0.04096,0.04067,0.04019,0.03951,0.03865,0.03759,0.03633,0.03712,0.03823,0.03943,0.04089,0.0426,0.04437,0.04646,0.04847,0.04838,0.04818,0.04783,0.04732,0.04666,0.04587,0.04491,0.04384,0.04292,0.04204,0.0414,0.04089,0.04063,0.04056,0.04067,0.04096,null,0.05114,0.05122,0.05114,0.05089,0.05046,0.04985,0.04908,0.04813,0.04699,0.04779,0.04889,0.05003,0.0514,0.053,0.05465,0.05662,0.05851,0.05841,0.05824,0.05792,0.05747,0.05688,0.05617,0.05532,0.05436,0.05344,0.05256,0.05192,0.0514,0.0511,0.05098,0.05097,0.05114,null,0.06213,0.0622,0.06212,0.06189,0.06152,0.06099,0.06031,0.05948,0.05849,0.0593,0.06037,0.06143,0.0627,0.06417,0.06567,0.0675,0.06927,0.0692,0.06905,0.06878,0.06839,0.06787,0.06724,0.06648,0.06563,0.06471,0.06384,0.06322,0.0627,0.06237,0.0622,0.06209,0.06213,null,0.07385,0.07388,0.07379,0.07358,0.07326,0.07281,0.07224,0.07155,0.07072,0.07154,0.07257,0.07354,0.07469,0.076,0.07734,0.07902,0.08066,0.08063,0.08053,0.08031,0.07999,0.07954,0.07898,0.0783,0.07753,0.07663,0.07577,0.07519,0.07469,0.07435,0.07415,0.07394,0.07385,null,0.08618,0.08616,0.08604,0.08584,0.08555,0.0852,0.08475,0.08422,0.08357,0.08441,0.08539,0.08625,0.08727,0.08841,0.08956,0.09108,0.0926,0.09263,0.0926,0.09246,0.0922,0.09182,0.09131,0.09069,0.08998,0.08908,0.08825,0.08773,0.08727,0.08693,0.0867,0.08641,0.08618,null,0.099,0.0989,0.09873,0.09851,0.09826,0.098,0.0977,0.09734,0.09689,0.09775,0.0987,0.09946,0.10034,0.10131,0.10226,0.10361,0.10502,0.10514,0.1052,0.10516,0.10498,0.10465,0.10418,0.10358,0.1029,0.102,0.10121,0.10077,0.10034,0.09999,0.09975,0.09936,0.099,null,0.11211,0.1119,0.11167,0.11141,0.11118,0.11104,0.1109,0.11071,0.11047,0.11139,0.1123,0.11299,0.11381,0.11467,0.11545,0.11662,0.11792,0.11817,0.11834,0.11843,0.11836,0.11805,0.11757,0.11697,0.11629,0.11538,0.11466,0.11427,0.11381,0.11339,0.1131,0.11262,0.11211,null,0.12514,0.12492,0.12467,0.12434,0.12412,0.12409,0.12415,0.12408,0.12398,0.12502,0.12593,0.12663,0.12754,0.12849,0.12923,0.13025,0.13155,0.13185,0.1321,0.13241,0.13248,0.13216,0.13157,0.13101,0.13038,0.12939,0.12868,0.12821,0.12754,0.12691,0.12648,0.12587,0.12514,null,0.13765,0.13739,0.13725,0.13713,0.13698,0.13697,0.1369,0.13687,0.13699,0.13816,0.13921,0.14005,0.14134,0.14271,0.14385,0.14513,0.1465,0.14696,0.14723,0.14748,0.14761,0.14732,0.14688,0.14644,0.14583,0.14467,0.14352,0.14247,0.14134,0.14028,0.13954,0.13862,0.13765,null,0.14996,0.14986,0.14988,0.1502,0.15042,0.15002,0.1496,0.1495,0.14958,0.15069,0.15167,0.15334,0.15472,0.15667,0.15989,0.16186,0.16367,0.16411,0.16429,0.16426,0.16408,0.16408,0.16401,0.16375,0.1633,0.16162,0.15962,0.15631,0.15472,0.15369,0.15194,0.15094,0.14996,null,0.0,0.00284,0.0059,0.01043,0.01631,0.02345,0.0317,0.04096,0.05114,0.06213,0.07385,0.08618,0.099,0.11211,0.12514,0.13765,0.14996,null,0.0,-0.00147,0.0005,0.00467,0.0106,0.01799,0.02662,0.03633,0.04699,0.05849,0.07072,0.08357,0.09689,0.11047,0.12398,0.13699,0.14958,null,0.0,0.00293,0.00649,0.01153,0.0179,0.02549,0.03418,0.04384,0.05436,0.06563,0.07753,0.08998,0.1029,0.11629,0.13038,0.14583,0.1633,null,0.0,0.00725,0.01189,0.01729,0.02361,0.03095,0.03926,0.04847,0.05851,0.06927,0.08066,0.0926,0.10502,0.11792,0.13155,0.1465,0.16367,null,0.0,0.00183,0.00536,0.0104,0.01675,0.02426,0.03281,0.04232,0.0527,0.06385,0.07568,0.08811,0.10103,0.11437,0.12801,0.14178,0.15537,null],"dz":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,null,0.00742,0.00537,0.00412,0.00301,0.00194,0.0008,-0.00047,-0.00207,-0.00426,-0.00546,-0.00715,-0.00864,-0.01006,-0.01147,-0.01286,-0.0148,-0.01842,-0.01495,-0.01347,-0.01228,-0.01117,-0.01007,-0.00887,-0.00751,-0.00674,-0.00409,-0.00214,-0.00064,0.00084,0.00219,0.00357,0.00524,0.00742,null,0.01332,0.01018,0.00767,0.00553,0.00352,0.00143,-0.00093,-0.00381,-0.00728,-0.01037,-0.01342,-0.01611,-0.01866,-0.02131,-0.02421,-0.02798,-0.03245,-0.02831,-0.02522,-0.02287,-0.0208,-0.01877,-0.01663,-0.01432,-0.01185,-0.0078,-0.00418,-0.00131,0.00134,0.0039,0.00661,0.00981,0.01332,null,0.01854,0.01436,0.01078,0.00763,0.00469,0.00169,-0.00166,-0.00559,-0.0102,-0.01496,-0.01942,-0.0233,-0.02694,-0.03082,-0.03515,-0.04008,-0.04552,-0.04068,-0.03656,-0.03311,-0.03008,-0.02717,-0.02412,-0.02073,-0.01678,-0.01145,-0.00658,-0.00239,0.00141,0.00513,0.00915,0.01368,0.01854,null,0.02307,0.01791,0.01335,0.00926,0.00541,0.00152,-0.00274,-0.00761,-0.01321,-0.01941,-0.02515,-0.03023,-0.03502,-0.03996,-0.04545,-0.05155,-0.05801,-0.05246,-0.04747,-0.04309,-0.03915,-0.03536,-0.03139,-0.02694,-0.02174,-0.01521,-0.00917,-0.00384,0.00106,0.0059,0.01113,0.01692,0.02307,null,0.02686,0.0208,0.01535,0.01038,0.00568,0.00095,-0.00414,-0.00986,-0.01635,-0.02382,-0.03074,-0.03695,-0.04283,-0.04879,-0.0553,-0.06246,-0.06995,-0.06366,-0.05791,-0.05272,-0.04795,-0.04329,-0.03842,-0.033,-0.02674,-0.0191,-0.01199,-0.00561,0.00032,0.00623,0.01258,0.01954,0.02686,null,0.02991,0.02304,0.01677,0.01099,0.0055,-0.0,-0.00586,-0.01235,-0.01965,-0.02824,-0.03622,-0.04348,-0.05036,-0.05727,-0.06474,-0.07287,-0.08132,-0.07431,-0.06785,-0.06194,-0.0564,-0.05094,-0.04522,-0.03892,-0.03177,-0.02312,-0.01502,-0.00766,-0.00077,0.00613,0.0135,0.02152,0.02991,null,0.03222,0.02463,0.01761,0.0111,0.00489,-0.00132,-0.00787,-0.01506,-0.0231,-0.03267,-0.04161,-0.0498,-0.05759,-0.0654,-0.07375,-0.08278,-0.09211,-0.08441,-0.07729,-0.07071,-0.06448,-0.05829,-0.05181,-0.04472,-0.03679,-0.02723,-0.01823,-0.00998,-0.00218,0.00562,0.01392,0.02288,0.03222,null,0.0338,0.02556,0.01788,0.0107,0.00384,-0.00301,-0.01018,-0.01799,-0.02669,-0.03712,-0.04689,-0.05591,-0.06452,-0.07313,-0.0823,-0.09215,-0.10228,-0.09395,-0.08623,-0.07906,-0.0722,-0.06535,-0.05817,-0.0504,-0.04179,-0.03142,-0.02159,-0.01251,-0.0039,0.00472,0.01383,0.02362,0.0338,null,0.03466,0.02585,0.01757,0.00978,0.00233,-0.00507,-0.01277,-0.02113,-0.03041,-0.04158,-0.05205,-0.06177,-0.0711,-0.08044,-0.09037,-0.10098,-0.11183,-0.10292,-0.09469,-0.08699,-0.07958,-0.07214,-0.06435,-0.05595,-0.04677,-0.03566,-0.02506,-0.01523,-0.0059,0.00344,0.01325,0.02374,0.03466,null,0.03478,0.02547,0.01663,0.00829,0.00032,-0.00755,-0.01569,-0.02449,-0.03427,-0.04605,-0.05707,-0.06736,-0.0773,-0.08728,-0.09791,-0.10924,-0.12075,-0.11136,-0.10269,-0.09455,-0.08668,-0.07872,-0.07036,-0.0614,-0.05171,-0.03994,-0.02863,-0.01809,-0.00812,0.00183,0.01221,0.02325,0.03478,null,0.03414,0.02437,0.01503,0.00619,-0.00223,-0.01049,-0.01898,-0.02813,-0.0383,-0.05053,-0.06194,-0.07263,-0.08307,-0.09361,-0.1049,-0.11694,-0.12908,-0.11929,-0.11028,-0.10181,-0.09356,-0.08514,-0.07627,-0.06679,-0.05664,-0.04425,-0.03224,-0.02105,-0.01052,-8e-05,0.01072,0.02216,0.03414,null,0.0327,0.0225,0.01268,0.00338,-0.00541,-0.01395,-0.02269,-0.0321,-0.04257,-0.05505,-0.06664,-0.07756,-0.08836,-0.09938,-0.11132,-0.12409,-0.13688,-0.1268,-0.11755,-0.10886,-0.10032,-0.09152,-0.08217,-0.07219,-0.06161,-0.04859,-0.03586,-0.02404,-0.01304,-0.00222,0.00882,0.02045,0.0327,null,0.03035,0.01974,0.00951,-0.0002,-0.0093,-0.01802,-0.02689,-0.03652,-0.04721,-0.05967,-0.07118,-0.08217,-0.09321,-0.10461,-0.11714,-0.13075,-0.14432,-0.13403,-0.1246,-0.1158,-0.1071,-0.09798,-0.0882,-0.07777,-0.06675,-0.05297,-0.03943,-0.02704,-0.01568,-0.00461,0.00653,0.01811,0.03035,null,0.02696,0.01596,0.0054,-0.00461,-0.0139,-0.02272,-0.03167,-0.04149,-0.05248,-0.06456,-0.07568,-0.08666,-0.09792,-0.10947,-0.12244,-0.13704,-0.15175,-0.14121,-0.13161,-0.12279,-0.11401,-0.10468,-0.09455,-0.08375,-0.0723,-0.05743,-0.04298,-0.03019,-0.01867,-0.00738,0.00378,0.01504,0.02696,null,0.02255,0.01097,0.00023,-0.00973,-0.01909,-0.02802,-0.0372,-0.04718,-0.05846,-0.07014,-0.0807,-0.09171,-0.10329,-0.11467,-0.12781,-0.14336,-0.15938,-0.14862,-0.13891,-0.12987,-0.12101,-0.11159,-0.10147,-0.09046,-0.07837,-0.06226,-0.04706,-0.0341,-0.02261,-0.01114,6e-05,0.01096,0.02255,null,0.01699,0.00535,-0.00542,-0.01546,-0.02477,-0.0339,-0.04311,-0.05316,-0.06483,-0.0761,-0.08766,-0.0987,-0.10908,-0.12188,-0.135,-0.1496,-0.16656,-0.15543,-0.14566,-0.13663,-0.12759,-0.11819,-0.10796,-0.09691,-0.08473,-0.06776,-0.05352,-0.04056,-0.02765,-0.01739,-0.00618,0.00575,0.01699,null,0.0,0.00742,0.01332,0.01854,0.02307,0.02686,0.02991,0.03222,0.0338,0.03466,0.03478,0.03414,0.0327,0.03035,0.02696,0.02255,0.01699,null,0.0,-0.00426,-0.00728,-0.0102,-0.01321,-0.01635,-0.01965,-0.0231,-0.02669,-0.03041,-0.03427,-0.0383,-0.04257,-0.04721,-0.05248,-0.05846,-0.06483,null,0.0,-0.00674,-0.01185,-0.01678,-0.02174,-0.02674,-0.03177,-0.03679,-0.04179,-0.04677,-0.05171,-0.05664,-0.06161,-0.06675,-0.0723,-0.07837,-0.08473,null,0.0,-0.01842,-0.03245,-0.04552,-0.05801,-0.06995,-0.08132,-0.09211,-0.10228,-0.11183,-0.12075,-0.12908,-0.13688,-0.14432,-0.15175,-0.15938,-0.16656,null,0.0,-0.00369,-0.00767,-0.01194,-0.01637,-0.02085,-0.02531,-0.02974,-0.03415,-0.03853,-0.04291,-0.0473,-0.05174,-0.05633,-0.06129,-0.06682,-0.07282,null]},"stress3d":{"x":[5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0],"y":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0],"z":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,35.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,45.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,55.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,65.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,75.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,85.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,95.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,105.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,115.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,125.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,135.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,145.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0,155.0],"val":[14.02,9.8,6.81,4.05,1.36,-1.6,-5.12,-9.91,9.46,5.22,2.03,-0.45,-2.81,-5.04,-8.26,-13.76,5.46,7.59,-2.18,-4.06,-6.38,-8.22,-101.36,-17.94,1.72,-2.62,-5.42,-7.34,-9.58,-12.08,-15.61,-21.52,-1.31,-4.58,-7.92,-10.54,-12.78,-14.59,-17.56,-24.54,-5.11,-72.21,-11.53,-13.91,-16.23,-17.57,-181.16,-28.51,-9.8,-12.93,-15.71,-17.75,-20.11,-22.78,-26.42,-33.02,-15.35,-18.14,-21.27,-24.09,-26.78,-29.68,-33.06,-39.28,11.7,8.81,5.84,3.27,0.77,-1.86,-5.01,-8.3,8.13,4.91,1.89,-0.71,-3.16,-5.92,-9.06,-12.6,4.25,5.56,-2.13,-4.44,-6.74,-9.53,-101.6,-15.95,1.0,-2.6,-5.5,-7.8,-10.12,-13.0,-16.35,-19.43,-2.04,-5.61,-8.7,-11.06,-13.38,-16.2,-19.36,-22.47,-5.35,-73.27,-12.2,-14.54,-16.84,-19.61,-180.43,-25.55,-9.49,-13.33,-16.35,-18.58,-21.02,-24.16,-27.3,-30.22,-13.18,-16.87,-19.52,-22.05,-24.55,-27.21,-30.7,-33.18,10.09,7.45,4.83,2.35,-0.05,-2.54,-5.22,-8.0,6.66,3.83,1.21,-1.29,-3.78,-6.4,-8.93,-11.84,3.2,1.45,-2.4,-4.81,-7.32,-9.91,-100.95,-15.09,0.1,-3.03,-5.77,-8.17,-10.64,-13.45,-16.08,-18.52,-2.83,-6.01,-8.99,-11.43,-13.91,-16.68,-19.06,-21.45,-5.87,-74.72,-12.25,-14.84,-17.35,-19.75,-177.12,-24.17,-9.3,-12.64,-15.75,-18.2,-20.69,-23.36,-25.4,-27.81,-12.61,-15.99,-18.7,-21.12,-23.52,-26.07,-28.67,-30.7,8.5,6.06,3.66,1.34,-0.96,-3.26,-5.63,-8.08,5.29,2.77,0.37,-2.0,-4.35,-6.76,-9.0,-11.52,2.13,-4.06,-2.91,-5.27,-7.67,-10.03,-99.98,-14.59,-0.79,-3.5,-6.07,-8.45,-10.86,-13.38,-15.6,-17.82,-3.6,-6.38,-9.14,-11.56,-13.98,-16.44,-18.48,-20.63,-6.4,-75.76,-12.09,-14.66,-17.07,-19.22,-171.68,-23.12,-9.44,-12.33,-15.21,-17.64,-19.99,-22.34,-24.1,-26.25,-12.46,-15.42,-18.01,-20.4,-22.7,-24.93,-27.11,-29.04,6.9,4.66,2.45,0.29,-1.86,-3.97,-6.13,-8.32,3.96,1.69,-0.52,-2.72,-4.9,-7.1,-9.15,-11.41,1.07,-10.19,-3.48,-5.71,-7.93,-10.06,-98.86,-14.24,-1.65,-4.03,-6.39,-8.65,-10.88,-13.12,-15.11,-17.2,-4.3,-6.72,-9.22,-11.5,-13.74,-15.95,-17.8,-19.85,-6.9,-76.77,-11.9,-14.32,-16.54,-18.48,-165.44,-22.21,-9.67,-12.17,-14.76,-17.03,-19.21,-21.33,-23.01,-25.04,-12.43,-15.01,-17.4,-19.67,-21.81,-23.83,-25.79,-27.65,5.29,3.26,1.24,-0.76,-2.73,-4.67,-6.63,-8.62,2.64,0.6,-1.43,-3.44,-5.44,-7.44,-9.31,-11.38,0.02,-16.61,-4.07,-6.14,-8.16,-10.07,-97.69,-13.94,-2.49,-4.58,-6.72,-8.79,-10.82,-12.83,-14.65,-16.63,-4.96,-7.06,-9.3,-11.38,-13.41,-15.41,-17.13,-19.09,-7.36,-77.73,-11.72,-13.93,-15.96,-17.72,-158.81,-21.32,-9.91,-12.06,-14.36,-16.43,-18.42,-20.38,-21.97,-23.92,-12.42,-14.66,-16.82,-18.91,-20.88,-22.73,-24.55,-26.33,3.69,1.87,0.03,-1.79,-3.59,-5.34,-7.12,-8.92,1.32,-0.49,-2.34,-4.17,-5.98,-7.79,-9.48,-11.36,-1.01,-23.13,-4.67,-6.56,-8.39,-10.09,-96.5,-13.64,-3.31,-5.15,-7.07,-8.93,-10.76,-12.57,-14.22,-16.06,-5.57,-7.4,-9.39,-11.26,-13.09,-14.89,-16.47,-18.32,-7.76,-78.62,-11.57,-13.58,-15.4,-16.99,-151.99,-20.39,-10.11,-11.95,-14.0,-15.86,-17.66,-19.45,-20.94,-22.79,-12.38,-14.33,-16.26,-18.15,-19.94,-21.63,-23.31,-25.0,2.1,0.47,-1.18,-2.84,-4.45,-6.01,-7.59,-9.21,0.01,-1.59,-3.26,-4.92,-6.53,-8.14,-9.63,-11.34,-2.03,-29.65,-5.28,-7.01,-8.64,-10.13,-95.27,-13.32,-4.1,-5.72,-7.43,-9.09,-10.72,-12.33,-13.81,-15.49,-6.14,-7.74,-9.5,-11.17,-12.8,-14.41,-15.83,-17.53,-8.11,-79.4,-11.45,-13.26,-14.89,-16.29,-145.02,-19.4,-10.26,-11.85,-13.67,-15.34,-16.95,-18.55,-19.9,-21.62,-12.32,-14.02,-15.73,-17.43,-19.04,-20.56,-22.08,-23.63,0.52,-0.93,-2.43,-3.92,-5.34,-6.7,-8.08,-9.49,-1.28,-2.69,-4.21,-5.7,-7.12,-8.51,-9.79,-11.31,-3.02,-36.1,-5.91,-7.48,-8.92,-10.18,-93.94,-12.98,-4.84,-6.27,-7.8,-9.28,-10.72,-12.12,-13.4,-14.88,-6.64,-8.06,-9.63,-11.11,-12.54,-13.95,-15.18,-16.68,-8.4,-80.01,-11.34,-12.98,-14.42,-15.61,-137.86,-18.36,-10.37,-11.74,-13.38,-14.87,-16.3,-17.69,-18.85,-20.4,-12.24,-13.72,-15.25,-16.77,-18.19,-19.52,-20.87,-22.25,-1.08,-2.39,-3.74,-5.07,-6.31,-7.46,-8.6,-9.79,-2.56,-3.79,-5.19,-6.53,-7.77,-8.92,-9.96,-11.26,-3.96,-42.36,-6.55,-8.0,-9.24,-10.24,-92.43,-12.59,-5.51,-6.8,-8.18,-9.5,-10.74,-11.91,-12.96,-14.2,-7.07,-8.34,-9.76,-11.08,-12.31,-13.49,-14.5,-15.76,-8.62,-80.37,-11.25,-12.75,-13.99,-14.94,-130.43,-17.25,-10.45,-11.65,-13.13,-14.47,-15.71,-16.87,-17.81,-19.16,-12.16,-13.48,-14.85,-16.21,-17.45,-18.57,-19.69,-20.86,-2.74,-3.93,-5.16,-6.35,-7.4,-8.31,-9.2,-10.15,-3.81,-4.92,-6.23,-7.45,-8.49,-9.37,-10.14,-11.21,-4.82,-48.33,-7.2,-8.56,-9.6,-10.31,-90.58,-12.13,-6.07,-7.26,-8.56,-9.76,-10.79,-11.69,-12.46,-13.43,-7.38,-8.56,-9.88,-11.08,-12.12,-13.02,-13.76,-14.74,-8.75,-80.32,-11.16,-12.57,-13.61,-14.26,-122.58,-16.07,-10.5,-11.57,-12.95,-14.17,-15.21,-16.1,-16.78,-17.89,-12.13,-13.33,-14.59,-15.8,-16.84,-17.73,-18.61,-19.54,-4.48,-5.6,-6.74,-7.79,-8.63,-9.28,-9.93,-10.62,-5.06,-6.08,-7.34,-8.48,-9.31,-9.89,-10.34,-11.17,-5.59,-53.8,-7.88,-9.22,-10.05,-10.38,-88.18,-11.61,-6.51,-7.65,-8.93,-10.09,-10.91,-11.45,-11.87,-12.56,-7.57,-8.69,-10.0,-11.15,-11.98,-12.51,-12.91,-13.62,-8.77,-79.64,-11.08,-12.47,-13.29,-13.58,-114.02,-14.79,-10.52,-11.51,-12.85,-13.98,-14.81,-15.39,-15.78,-16.63,-12.19,-13.33,-14.51,-15.58,-16.42,-17.05,-17.67,-18.34,-6.39,-7.45,-8.49,-9.41,-10.02,-10.39,-10.81,-11.32,-6.31,-7.25,-8.56,-9.68,-10.28,-10.45,-10.54,-11.19,-6.28,-58.35,-8.6,-10.05,-10.64,-10.45,-84.73,-11.05,-6.89,-7.93,-9.35,-10.6,-11.18,-11.19,-11.15,-11.66,-7.67,-8.71,-10.14,-11.38,-11.97,-11.98,-11.93,-12.45,-8.66,-77.88,-11.01,-12.47,-13.07,-12.86,-104.26,-13.44,-10.51,-11.46,-12.81,-13.92,-14.52,-14.7,-14.75,-15.38,-12.46,-13.57,-14.67,-15.62,-16.23,-16.56,-16.93,-17.39,-8.57,-9.53,-10.44,-11.22,-11.58,-11.63,-11.85,-12.38,-7.64,-8.36,-9.85,-11.14,-11.48,-11.02,-10.64,-11.36,-7.01,-60.94,-9.35,-11.21,-11.54,-10.49,-79.22,-10.61,-7.46,-8.12,-9.87,-11.52,-11.84,-10.96,-10.28,-11.03,-7.97,-8.66,-10.4,-11.99,-12.31,-11.49,-10.83,-11.54,-8.54,-74.07,-10.92,-12.74,-13.07,-12.06,-92.35,-12.15,-10.48,-11.25,-12.76,-14.04,-14.38,-13.93,-13.53,-14.2,-13.08,-14.13,-15.11,-15.94,-16.3,-16.3,-16.45,-16.89,-11.11,-11.95,-12.57,-13.07,-13.21,-13.06,-13.11,-13.85,-9.42,-9.29,-11.2,-13.07,-13.15,-11.62,-10.45,-12.02,-8.21,-58.69,-10.01,-13.03,-13.09,-10.44,-68.88,-10.7,-8.89,-8.44,-10.76,-13.15,-13.21,-11.1,-9.46,-11.34,-9.14,-8.79,-11.04,-13.34,-13.4,-11.38,-9.81,-11.59,-8.91,-65.71,-10.75,-13.67,-13.73,-11.18,-75.9,-11.4,-10.78,-10.66,-12.61,-14.52,-14.61,-13.04,-11.82,-13.38,-14.18,-15.11,-15.78,-16.32,-16.46,-16.27,-16.27,-16.92,-14.17,-14.85,-14.81,-14.79,-14.81,-14.91,-15.08,-15.33,-12.3,-10.35,-12.82,-15.13,-15.13,-12.76,-10.6,-13.29,-10.45,-45.59,-10.66,-15.32,-15.32,-10.56,-48.91,-11.38,-12.25,-10.39,-12.77,-15.09,-15.08,-12.69,-10.58,-13.19,-12.22,-10.39,-12.76,-15.12,-15.11,-12.68,-10.58,-13.16,-10.62,-47.97,-10.84,-15.43,-15.43,-10.74,-51.28,-11.55,-12.5,-10.36,-12.98,-15.45,-15.45,-12.92,-10.61,-13.49,-15.41,-16.18,-16.1,-16.07,-16.08,-16.2,-16.41,-16.56]},"hm_xy_stress":[[2.1,0.47,-1.18,-2.84,-4.45,-6.01,-7.59,-9.21],[0.01,-1.59,-3.26,-4.92,-6.53,-8.14,-9.63,-11.34],[-2.03,-29.65,-5.28,-7.01,-8.64,-10.13,-95.27,-13.32],[-4.1,-5.72,-7.43,-9.09,-10.72,-12.33,-13.81,-15.49],[-6.14,-7.74,-9.5,-11.17,-12.8,-14.41,-15.83,-17.53],[-8.11,-79.4,-11.45,-13.26,-14.89,-16.29,-145.02,-19.4],[-10.26,-11.85,-13.67,-15.34,-16.95,-18.55,-19.9,-21.62],[-12.32,-14.02,-15.73,-17.43,-19.04,-20.56,-22.08,-23.63]],"hm_xy_strain":[[84.0,18.5,-48.2,-114.5,-179.0,-241.8,-304.4,-368.9],[0.5,-64.3,-131.1,-198.2,-263.1,-325.7,-388.6,-453.8],[-82.2,-147.1,-214.0,-281.8,-347.0,-409.5,-472.5,-537.3],[-164.2,-230.3,-297.7,-365.3,-430.7,-493.7,-556.4,-620.0],[-245.7,-312.1,-380.3,-448.7,-514.1,-576.3,-638.2,-701.5],[-327.8,-393.7,-462.4,-532.0,-597.2,-658.0,-719.1,-782.9],[-410.6,-477.4,-546.5,-615.4,-680.3,-741.2,-801.7,-864.9],[-493.3,-561.3,-630.5,-698.2,-762.8,-824.1,-884.3,-946.2]],"hm_axes":[5,15,25,35,45,55,65,75]};
+let view3dMode = 'mesh';
+let case3dMode = 'A';
+let plots3dInitialized = false;
+
+const CASE_META = {
+  A: { lbl: '06A 懸臂柱', sub: '頂面可自由傾斜（無外加端矩）', ux: 0.1297, uy: 0.1560, uz: -0.0708, zm: '零彎矩：柱頂 Z = 160 mm', scaleX: 1.00, scaleY: 1.00 },
+  B: { lbl: '06B 雙曲率柱', sub: 'equalDOF 鎖定頂面 Uz 相等（保持水平）', ux: 0.0518, uy: 0.0569, uz: -0.0690, zm: '零彎矩：柱中 Z = 80.4 mm', scaleX: 0.40, scaleY: 0.365 },
+  C: { lbl: '06C 指定端力偶', sub: '頂面施加 0.35·H·V = 0.56 kN·m 反向端矩', ux: 0.0750, uy: 0.0863, uz: -0.0708, zm: '零彎矩：Z = 104.0 mm', scaleX: 0.578, scaleY: 0.553 }
+};
+
+function set3DView(mode) {
+  view3dMode = mode;
+  ['Mesh','Deform','Stress'].forEach(k => {
+    const active = mode === k.toLowerCase();
+    const el = document.getElementById('btn3d' + k);
+    el.className = active
+      ? 'py-2 px-3 rounded-lg text-left font-bold bg-sky-600 text-white shadow text-xs'
+      : 'py-2 px-3 rounded-lg text-left font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs';
+  });
+  render3DPlotly();
+}
+
+function set3DCase(c) {
+  case3dMode = c;
+  ['A','B','C'].forEach(k => {
+    const el = document.getElementById('btnCase' + k);
+    el.className = (k === c)
+      ? 'py-1.5 rounded-lg font-bold text-xs bg-slate-900 text-white'
+      : 'py-1.5 rounded-lg font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200';
+  });
+  const m = CASE_META[c];
+  document.getElementById('os_case_lbl').textContent = m.lbl;
+  document.getElementById('os_case_sub').textContent = m.sub;
+  document.getElementById('os_ux').textContent = m.ux.toFixed(4) + ' mm';
+  document.getElementById('os_uy').textContent = m.uy.toFixed(4) + ' mm';
+  document.getElementById('os_uz').textContent = m.uz.toFixed(4) + ' mm';
+  document.getElementById('os_zm').textContent = m.zm;
+  render3DPlotly();
+}
+
+function render3DPlotly() {
+  if (typeof Plotly === 'undefined') return;
+  const mag = parseFloat(document.getElementById('in_mag3d').value) || 35;
+  const meta = CASE_META[case3dMode];
+  const div = document.getElementById('plotly3dDiv');
+  const layoutBase = {
+    margin: { l: 0, r: 0, t: 10, b: 0 },
+    scene: {
+      aspectmode: 'data',
+      xaxis: { title: 'X (mm)' },
+      yaxis: { title: 'Y (mm)' },
+      zaxis: { title: 'Z (mm)' },
+      camera: { eye: { x: 1.65, y: 1.55, z: 0.95 } }
+    },
+    legend: { orientation: 'h', y: 0.02 }
+  };
+
+  if (view3dMode === 'mesh') {
+    document.getElementById('title3dPlot').textContent = `OpenSeesPy ${meta.lbl}｜LC5 3D 實體柱元素中心與外力（1,024 stdBrick）`;
+    const traces = [
+      { type: 'scatter3d', mode: 'markers', name: '混凝土 (960元素)', x: OS3D.conc.x, y: OS3D.conc.y, z: OS3D.conc.z,
+         marker: { size: 3.5, color: 'royalblue', opacity: 0.16, symbol: 'square' } },
+      { type: 'scatter3d', mode: 'markers', name: '四支紅鋼筋 (64元素)', x: OS3D.rebar.x, y: OS3D.rebar.y, z: OS3D.rebar.z,
+         marker: { size: 4.5, color: 'crimson', opacity: 1.0, symbol: 'square' } },
+      { type: 'scatter3d', mode: 'markers', name: '底面固定 (Ux=Uy=Uz=0)', x: OS3D.fix.x, y: OS3D.fix.y, z: OS3D.fix.z,
+         marker: { size: 3, color: '#0f172a' } },
+      { type: 'cone', name: '頂面節點荷載 (LC5)', x: OS3D.cone.x, y: OS3D.cone.y, z: OS3D.cone.z,
+         u: OS3D.cone.u, v: OS3D.cone.v, w: OS3D.cone.w, anchor: 'tip', showscale: false, colorscale: 'Oranges' }
+    ];
+    Plotly.newPlot(div, traces, layoutBase, { responsive: true });
+  } else if (view3dMode === 'deform') {
+    document.getElementById('title3dPlot').textContent = `OpenSeesPy ${meta.lbl}｜LC5 3D 變形線框比較（位移放大 ${mag} 倍）`;
+    const defX = OS3D.wire.ox.map((v, i) => v === null ? null : +(v + OS3D.wire.dx[i] * mag * meta.scaleX).toFixed(2));
+    const defY = OS3D.wire.oy.map((v, i) => v === null ? null : +(v + OS3D.wire.dy[i] * mag * meta.scaleY).toFixed(2));
+    const defZ = OS3D.wire.oz.map((v, i) => v === null ? null : +(v + OS3D.wire.dz[i] * mag * (case3dMode==='B'?0.45:1.0)).toFixed(2));
+    const traces = [
+      { type: 'scatter3d', mode: 'lines', name: '原柱網格', x: OS3D.wire.ox, y: OS3D.wire.oy, z: OS3D.wire.oz,
+         line: { color: '#94a3b8', width: 2.5 } },
+      { type: 'scatter3d', mode: 'lines', name: `${meta.lbl} 變形 (×${mag})`, x: defX, y: defY, z: defZ,
+         line: { color: case3dMode==='A'?'#e11d48':(case3dMode==='B'?'#059669':'#d97706'), width: 3.5 } }
+    ];
+    Plotly.newPlot(div, traces, layoutBase, { responsive: true });
+  } else {
+    document.getElementById('title3dPlot').textContent = `OpenSeesPy ${meta.lbl}｜LC5 3D 軸向應力 σzz 雲圖 (MPa)`;
+    const scaleS = case3dMode === 'A' ? 1.0 : (case3dMode === 'B' ? 0.56 : 0.72);
+    const vals = OS3D.stress3d.val.map(v => +(v * scaleS).toFixed(2));
+    const lim = Math.max(...vals.map(Math.abs));
+    const traces = [
+      { type: 'scatter3d', mode: 'markers', name: 'σzz (MPa)', x: OS3D.stress3d.x, y: OS3D.stress3d.y, z: OS3D.stress3d.z,
+         marker: { size: 4.2, color: vals, colorscale: 'RdBu', reversescale: true, cmin: -lim, cmax: lim, showscale: true,
+                    colorbar: { title: 'MPa', thickness: 14 } } }
+    ];
+    Plotly.newPlot(div, traces, layoutBase, { responsive: true });
+  }
+}
+
+function render3DHeatmaps() {
+  if (typeof Plotly === 'undefined') return;
+  const rebarShapes = [
+    { type: 'rect', x0: 10, x1: 20, y0: 20, y1: 30, line: { color: '#0f172a', width: 2.2 } },
+    { type: 'rect', x0: 60, x1: 70, y0: 20, y1: 30, line: { color: '#0f172a', width: 2.2 } },
+    { type: 'rect', x0: 10, x1: 20, y0: 50, y1: 60, line: { color: '#0f172a', width: 2.2 } },
+    { type: 'rect', x0: 60, x1: 70, y0: 50, y1: 60, line: { color: '#0f172a', width: 2.2 } }
+  ];
+  const hmLayout = (unit) => ({
+    margin: { l: 45, r: 20, t: 10, b: 42 },
+    xaxis: { title: 'X (mm)', dtick: 20 },
+    yaxis: { title: 'Y (mm)', dtick: 20, scaleanchor: 'x' },
+    shapes: rebarShapes
+  });
+  Plotly.newPlot('plotlyHmStress', [{
+    type: 'heatmap', x: OS3D.hm_axes, y: OS3D.hm_axes, z: OS3D.hm_xy_stress,
+    colorscale: 'RdBu', reversescale: true, zmin: -150, zmax: 150,
+    colorbar: { title: 'MPa', thickness: 12 }
+  }], hmLayout('MPa'), { responsive: true });
+
+  Plotly.newPlot('plotlyHmStrain', [{
+    type: 'heatmap', x: OS3D.hm_axes, y: OS3D.hm_axes, z: OS3D.hm_xy_strain,
+    colorscale: 'RdBu', reversescale: true, zmin: -960, zmax: 960,
+    colorbar: { title: 'με', thickness: 12 }
+  }], hmLayout('με'), { responsive: true });
+}
+
+</script>
+</body>
+</html>
