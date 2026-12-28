@@ -69,7 +69,7 @@
           <span>指導教授：張人傑｜ELF × ETABS 側推 × 莫耳圓 × OpenSeesPy 3D 實體柱 × 補強驗證</span>
         </div>
         <h1 class="text-xl sm:text-2xl font-bold mt-1 tracking-tight">
-          既有RC建築物耐震能力評估 <span class="text-slate-400 font-normal text-base hidden sm:inline">—— 以 臺中市中區光復國小教學大樓為例（三民路二段148號・SDS=0.80）</span>
+          既有RC建築物耐震能力評估 <span class="text-slate-400 font-normal text-base hidden sm:inline">—— 以 臺中市中區光復國小教學大樓為例（三民路二段148號・近斷層 SDS=0.882）</span>
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 no-print">
@@ -258,11 +258,17 @@
 
     <!-- ==================== TAB 2: ELF 與工址反應譜 ==================== -->
     <section id="tab2" class="tab-panel hidden space-y-6">
-      <div class="card p-5 bg-gradient-to-r from-indigo-50 to-white border-indigo-200">
-        <h2 class="text-lg font-bold text-slate-900">等效靜力法（ELF）與工址設計地震反應譜（呼應課堂 03 等效靜力法）</h2>
-        <p class="text-sm text-slate-600 mt-1">
-          依課堂講義公式計算基本週期 <i>T</i><sub>1</sub> = <i>C</i><sub>t</sub><i>H</i><sup>0.75</sup>、工址設計反應譜 <i>S</i><sub>a</sub>(<i>T</i><sub>1</sub>)、設計地震加速度 <i>A</i><sub>D</sub> = 0.4<i>S</i><sub>DS</sub>（本案規範值 <strong>0.32g</strong>）、地震力係數 <i>C</i><sub>s</sub>、底部剪力 <i>V</i> = <i>C</i><sub>s</sub><i>W</i> 與各樓層水平力 <i>F</i><sub>i</sub> 及累積樓層剪力 <i>V</i><sub>i</sub>。
-        </p>
+      <div class="card p-5 bg-gradient-to-r from-indigo-50 to-white border-indigo-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">等效靜力法（ELF）與臺中光復國小工址反應譜（113年版 SEDERES 實查）</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            臺中市中區光復國小（120.6820°E, 24.1438°N・第一類地盤・距車籠埔斷層 <strong>5.41 km</strong> 近斷層震區）：475 年 <strong><i>S</i><sub>DS</sub>=0.882、<i>S</i><sub>D1</sub>=0.564、<i>A</i><sub>D</sub>=0.353g</strong>；2500 年 <strong><i>S</i><sub>MS</sub>=1.138、<i>S</i><sub>M1</sub>=0.748</strong>。
+          </p>
+        </div>
+        <a href="https://scm2549-pixel.github.io/seismic-report/spectrum.png" target="_blank"
+          class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition text-center">
+          🔗 開啟 SEDERES 實查原圖 (spectrum.png)
+        </a>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -272,18 +278,18 @@
           <div>
             <div class="flex justify-between mb-1">
               <label class="font-semibold text-slate-700">短週期設計譜加速度 <i>S</i><sub>DS</sub></label>
-              <input type="number" id="in_sds" min="0.50" max="1.10" step="0.05" value="0.80" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+              <input type="number" id="in_sds" min="0.500" max="1.200" step="0.002" value="0.882" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
             </div>
-            <input type="range" id="sl_sds" min="0.50" max="1.10" step="0.05" value="0.80" class="w-full">
-            <div class="text-[11px] text-slate-500">對應設計地表加速度 A<sub>D</sub> = 0.4 S<sub>DS</sub>（0.80 → 0.32g）</div>
+            <input type="range" id="sl_sds" min="0.500" max="1.200" step="0.002" value="0.882" class="w-full">
+            <div class="text-[11px] text-slate-500">對應設計地表加速度 A<sub>D</sub> = 0.4 S<sub>DS</sub>（0.882 → 0.353g）｜<a href='https://scm2549-pixel.github.io/seismic-report/spectrum.png' target='_blank' class='text-sky-600 underline font-semibold'>檢視 SEDERES 實查原圖</a></div>
           </div>
 
           <div>
             <div class="flex justify-between mb-1">
               <label class="font-semibold text-slate-700">一秒週期譜加速度 <i>S</i><sub>D1</sub></label>
-              <input type="number" id="in_sd1" min="0.25" max="0.75" step="0.05" value="0.45" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
+              <input type="number" id="in_sd1" min="0.250" max="0.850" step="0.002" value="0.564" class="w-20 px-2 py-0.5 text-right font-mono-num border rounded bg-slate-50">
             </div>
-            <input type="range" id="sl_sd1" min="0.25" max="0.75" step="0.05" value="0.45" class="w-full">
+            <input type="range" id="sl_sd1" min="0.250" max="0.850" step="0.002" value="0.564" class="w-full">
           </div>
 
           <div>
@@ -330,11 +336,11 @@
 
           <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 text-xs font-mono-num space-y-1.5">
             <div class="font-bold text-sky-400 font-sans">ELF 計算摘要（對應 Python 算例）</div>
-            <div class="flex justify-between"><span>總高度 H / 主週期 T1：</span><span id="elf_t1" class="text-white font-bold">14.4 m / 0.555 s</span></div>
-            <div class="flex justify-between"><span>轉折週期 T0 / 譜加速度 Sa(T1)：</span><span id="elf_sa" class="text-sky-300 font-bold">0.563 s / 0.800 g</span></div>
-            <div class="flex justify-between"><span>設計地震需求 AD = 0.4 SDS：</span><span id="elf_ad" class="text-amber-300 font-bold">0.320 g</span></div>
-            <div class="flex justify-between"><span>地震力係數 Cs = Sa·I/(1.4·Ra)：</span><span id="elf_cs" class="text-emerald-300 font-bold">0.223</span></div>
-            <div class="flex justify-between"><span>總重 W / 設計底部剪力 V：</span><span id="elf_v" class="text-white font-bold">16,800 / 3,750 kN</span></div>
+            <div class="flex justify-between"><span>總高度 H / 主週期 T1：</span><span id="elf_t1" class="text-white font-bold">14.4 m / 0.554 s</span></div>
+            <div class="flex justify-between"><span>轉折週期 T0 / 譜加速度 Sa(T1)：</span><span id="elf_sa" class="text-sky-300 font-bold">0.639 s / 0.882 g</span></div>
+            <div class="flex justify-between"><span>設計地震需求 AD = 0.4 SDS：</span><span id="elf_ad" class="text-amber-300 font-bold">0.353 g</span></div>
+            <div class="flex justify-between"><span>地震力係數 Cs = Sa·I/(1.4·Ra)：</span><span id="elf_cs" class="text-emerald-300 font-bold">0.246</span></div>
+            <div class="flex justify-between"><span>總重 W / 設計底部剪力 V：</span><span id="elf_v" class="text-white font-bold">16,800 / 4,134 kN</span></div>
           </div>
         </div>
 
@@ -375,7 +381,7 @@
       <div class="card p-5 bg-gradient-to-r from-rose-50 to-white border-rose-200">
         <h2 class="text-lg font-bold text-slate-900">五、詳細評估結果：ETABS 非線性側推分析（Pushover）與 <i>A</i><sub>c</sub> vs. <i>A</i><sub>D</sub> 判定</h2>
         <p class="text-sm text-slate-600 mt-1">
-          依據 ETABS 側推分析與雙線性等效單自由度模型（<i>K</i>, <i>F</i><sub>y</sub>, <i>α</i>），求得 臺中市中區光復國小教學大樓（範例模擬）現況崩塌地表加速度：<strong>X 向 <i>A</i><sub>c</sub> = 0.28g、Y 向 <i>A</i><sub>c</sub> = 0.31g</strong>，皆低於規範設計地震需求 <strong><i>A</i><sub>D</sub> = 0.32g</strong>，判定耐震能力不足，需進行補強。
+          依據 ETABS 側推分析與雙線性等效單自由度模型（<i>K</i>, <i>F</i><sub>y</sub>, <i>α</i>），求得 臺中市中區光復國小教學大樓（範例模擬）現況崩塌地表加速度：<strong>X 向 <i>A</i><sub>c</sub> = 0.28g、Y 向 <i>A</i><sub>c</sub> = 0.31g</strong>，皆低於規範設計地震需求 <strong><i>A</i><sub>D</sub> = 0.353g</strong>，判定耐震能力不足，需進行補強。
         </p>
       </div>
 
@@ -384,16 +390,16 @@
         <div class="card p-4 border-l-4 border-l-rose-600">
           <div class="text-xs text-slate-500 font-semibold">X 向崩塌地表加速度 A<sub>c,X</sub></div>
           <div class="text-2xl font-black font-mono-num text-rose-700 mt-1" id="kpi_acx">0.280 g</div>
-          <div class="text-xs font-bold mt-0.5" id="kpi_acx_st">＜ 0.320g（耐震不足）</div>
+          <div class="text-xs font-bold mt-0.5" id="kpi_acx_st">＜ 0.353g（耐震不足）</div>
         </div>
         <div class="card p-4 border-l-4 border-l-amber-500">
           <div class="text-xs text-slate-500 font-semibold">Y 向崩塌地表加速度 A<sub>c,Y</sub></div>
           <div class="text-2xl font-black font-mono-num text-amber-700 mt-1" id="kpi_acy">0.310 g</div>
-          <div class="text-xs font-bold mt-0.5" id="kpi_acy_st">＜ 0.320g（耐震不足）</div>
+          <div class="text-xs font-bold mt-0.5" id="kpi_acy_st">＜ 0.353g（耐震不足）</div>
         </div>
         <div class="card p-4 border-l-4 border-l-sky-600">
           <div class="text-xs text-slate-500 font-semibold">規範設計地震需求 A<sub>D</sub></div>
-          <div class="text-2xl font-black font-mono-num text-sky-700 mt-1" id="kpi_ad_po">0.320 g</div>
+          <div class="text-2xl font-black font-mono-num text-sky-700 mt-1" id="kpi_ad_po">0.353 g</div>
           <div class="text-xs text-slate-500 mt-0.5">連動分頁 2（0.4 S<sub>DS</sub>）</div>
         </div>
         <div class="card p-4 border-l-4 border-l-indigo-600">
@@ -761,7 +767,7 @@
       <div class="card p-5 bg-gradient-to-r from-emerald-50 to-white border-emerald-200">
         <h2 class="text-lg font-bold text-slate-900">六、補強建議與補強前後耐震性能驗證（柱 CFRP ＋ 增設剪力牆 ＋ 擴基補強）</h2>
         <p class="text-sm text-slate-600 mt-1">
-          勾選或調整下方三項補強工法強度，即時模擬補強後側向勁度 <i>K</i>、屈服剪力 <i>F</i><sub>y</sub>、延展比 μ 與崩塌地表加速度 <i>A</i><sub>c</sub> 的提升幅度，驗證補強後是否達成 <strong><i>A</i><sub>c</sub> ≥ <i>A</i><sub>D</sub>（0.32g）</strong> 之安全目標。
+          勾選或調整下方三項補強工法強度，即時模擬補強後側向勁度 <i>K</i>、屈服剪力 <i>F</i><sub>y</sub>、延展比 μ 與崩塌地表加速度 <i>A</i><sub>c</sub> 的提升幅度，驗證補強後是否達成 <strong><i>A</i><sub>c</sub> ≥ <i>A</i><sub>D</sub>（0.353g）</strong> 之安全目標。
         </p>
       </div>
 
@@ -861,8 +867,8 @@ import matplotlib.pyplot as plt
 # 1. 結構主週期與等效靜力法 (ELF) — 地上 4 層教學大樓 (每層 3.6m, H = 14.4m)
 H = 4 * 3.6
 Ct, x_exp = 0.075, 0.75
-T1 = Ct * (H ** x_exp)                # 經驗主週期 ≈ 0.555 sec
-SDS, SD1 = 0.80, 0.45                 # 規範工址參數 -> A_D = 0.4 * SDS = 0.32g
+T1 = Ct * (H ** x_exp)                # 經驗主週期 ≈ 0.554 sec
+SDS, SD1 = 0.882, 0.564               # 113年版 SEDERES 實查(近斷層) -> A_D = 0.4 * SDS = 0.353g
 A_D = 0.4 * SDS
 I_factor, Ra = 1.25, 3.2              # 校舍用途係數 I=1.25, 容許韌性 Ra
 Sa_T1 = SDS if T1 <= (SD1 / SDS) else SD1 / T1
@@ -874,7 +880,7 @@ V_base = Cs * W.sum()
 Fi = V_base * (W * h) / np.sum(W * h)
 Vi = np.flip(np.cumsum(np.flip(Fi)))
 
-print(f"T1 = {T1:.3f} s | A_D = {A_D:.2f} g | Cs = {Cs:.3f} | 底部剪力 V = {V_base:.1f} kN")
+print(f"T1 = {T1:.3f} s | A_D = {A_D:.3f} g | Cs = {Cs:.3f} | 底部剪力 V = {V_base:.1f} kN")
 for i in range(len(W)):
     print(f"  {i+1}F: h={h[i]:4.1f}m, Fi={Fi[i]:7.1f} kN, 樓層剪力 Vi={Vi[i]:7.1f} kN")
 
@@ -890,8 +896,8 @@ d_b, V_b, dy_b, Vy_b = pushover_bilinear_curve(K=24000, Fy=2100, alpha=0.05, dis
 d_a, V_a, dy_a, Vy_a = pushover_bilinear_curve(K=46000, Fy=3480, alpha=0.08, disp_max=0.295)
 
 plt.figure(figsize=(7, 4.5))
-plt.plot(d_b * 100, V_b, lw=2.5, label="Before Retrofit (X-dir, Ac=0.28g < 0.32g)")
-plt.plot(d_a * 100, V_a, lw=2.5, label="After Retrofit (CFRP+SW+Footing, Ac=0.42g > 0.32g)")
+plt.plot(d_b * 100, V_b, lw=2.5, label="Before Retrofit (X-dir, Ac=0.28g < 0.353g)")
+plt.plot(d_a * 100, V_a, lw=2.5, label="After Retrofit (CFRP+SW+Footing, Ac=0.42g > 0.353g)")
 plt.scatter([dy_b*100, dy_a*100], [Vy_b, Vy_a], s=50, zorder=5)
 plt.xlabel("Roof Displacement Δ (cm)")
 plt.ylabel("Base Shear V (kN)")
@@ -926,7 +932,7 @@ check_mohr(58.5, 22.5, c=0.5, phi_deg=35.0) # 補強後：FAIL=False
   <footer class="bg-slate-900 text-slate-400 text-xs py-4 mt-8 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
       <span>報告人：611401109 范喬詠、611301155 蔡孟倢、611401501 王湘君、611401124 陳詩翰｜指導教授：張人傑</span>
-      <span>既有RC建築物耐震能力評估（臺中市中區光復國小・SDS=0.80）｜免安裝互動式 HTML 網頁</span>
+      <span>既有RC建築物耐震能力評估（臺中市中區光復國小・SDS=0.882 / AD=0.353g）｜免安裝互動式 HTML 網頁</span>
     </div>
   </footer>
 
@@ -934,7 +940,7 @@ check_mohr(58.5, 22.5, c=0.5, phi_deg=35.0) # 補強後：FAIL=False
 // ===================== STATE & SYNC HELPERS =====================
 let charts = {};
 let poDir = 'X';
-let currentAD = 0.32;
+let currentAD = 0.3528;
 
 function bindPair(slId, inId, cb) {
   const sl = document.getElementById(slId);
@@ -1038,7 +1044,7 @@ function updateTab1() {
     ['構造類型', '鋼筋混凝土（RC）造', `鑽心實測強度 f'c = ${fc} kgf/cm²`],
     ['樓層數與總高', `地上 ${nfl} 層（總高 ${H.toFixed(1)} m）`, `標準層高 ${hfl.toFixed(1)} m，無地下室`],
     ['興建年代', `民國 ${rocYear} 年（${year} 年）`, year < 1997 ? '早於 1997 年耐震規範修訂' : '適用 1997 年後修訂規範'],
-    ['建築用途', '臺中市中區光復國小（三民路二段148號・第一類地盤）', '公有重要校舍建築（高人員密度）'],
+    ['建築用途與工址', '臺中市中區光復國小（三民路二段148號｜120.6820°E, 24.1438°N）', '第一類地盤・近斷層（車籠埔斷層 5.41 km）・SDS=0.882 (I=1.25)'],
     ['結構系統', '韌性抗彎矩構架（非韌性舊配筋）', `柱箍筋 @${stirrup} cm；牆體連續率 ${wallcont}%`],
   ];
   document.getElementById('basicInfoBody').innerHTML = rows.map(r => `
@@ -1120,8 +1126,8 @@ function drawElevSVG(nfl, hfl, wallcont) {
 function updateTab2() {
   const nfl = parseInt(document.getElementById('in_nfl').value) || 4;
   const hfl = parseFloat(document.getElementById('in_hfl').value) || 3.6;
-  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.80;
-  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.45;
+  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.882;
+  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.564;
   const Ct = parseFloat(document.getElementById('in_ct').value) || 0.075;
   const I = parseFloat(document.getElementById('in_I').value) || 1.25;
   const Ra = parseFloat(document.getElementById('in_R').value) || 3.2;
@@ -1177,28 +1183,39 @@ function updateTab2() {
     </tr>
   `).join('');
 
-  // Spectrum Chart
-  const tArr = [], saArr = [];
-  for (let t = 0; t <= 2.201; t += 0.05) {
+  // Spectrum Chart (475-yr Design SaD + 2500-yr MCE SaM matching 113-edition SEDERES)
+  const SMS = +(SDS * (1.138 / 0.882)).toFixed(3);
+  const SM1 = +(SD1 * (0.748 / 0.564)).toFixed(3);
+  const T0M = SM1 / SMS;
+  function saMFunc(t) {
+    if (t <= 0.2 * T0M) return SMS * (0.4 + 3 * t / T0M);
+    if (t <= T0M) return SMS;
+    if (t <= 2.5 * T0M) return SM1 / t;
+    return 0.4 * SMS;
+  }
+  const tArr = [], saArr = [], saMArr = [];
+  for (let t = 0; t <= 2.501; t += 0.05) {
     tArr.push(Number(t.toFixed(2)));
     saArr.push(Number(saFunc(t).toFixed(3)));
+    saMArr.push(Number(saMFunc(t).toFixed(3)));
   }
   if (charts.elfSpec) charts.elfSpec.destroy();
   charts.elfSpec = new Chart(document.getElementById('chartELFSpec'), {
     type: 'line',
     data: {
       datasets: [
-        { label: '設計反應譜 Sa(T)', data: tArr.map((t,i)=>({x:t,y:saArr[i]})), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, pointRadius: 0, borderWidth: 2.5 },
+        { label: `475年設計 SaD (SDS=${SDS.toFixed(3)})`, data: tArr.map((t,i)=>({x:t,y:saArr[i]})), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, pointRadius: 0, borderWidth: 2.6 },
+        { label: `2500年最大考量 SaM (SMS=${SMS.toFixed(3)})`, data: tArr.map((t,i)=>({x:t,y:saMArr[i]})), borderColor: '#e11d48', borderDash: [6,4], fill: false, pointRadius: 0, borderWidth: 2.0 },
         { label: `光復國小 T1=${T1.toFixed(3)}s`, data: [{x:T1, y:SaT1}], borderColor: '#0f172a', backgroundColor: '#e11d48', pointRadius: 7, showLine: false }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       scales: {
-        x: { type: 'linear', min: 0, max: 2.2, title: { display: true, text: '振動週期 T (sec)' } },
-        y: { min: 0, max: 1.2, title: { display: true, text: '譜加速度 Sa (g)' } }
+        x: { type: 'linear', min: 0, max: 2.5, title: { display: true, text: '振動週期 T (sec)' } },
+        y: { min: 0, max: 1.45, title: { display: true, text: '譜加速度 Sa (g)' } }
       },
-      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10.5 } } } }
     }
   });
 
@@ -1289,11 +1306,11 @@ function updateTab3() {
   document.getElementById('kpi_ad_po').textContent = `${currentAD.toFixed(3)} g`;
 
   const stX = document.getElementById('kpi_acx_st');
-  stX.textContent = acX < currentAD ? `＜ ${currentAD.toFixed(2)}g（耐震不足）` : `≥ ${currentAD.toFixed(2)}g（符合規範）`;
+  stX.textContent = acX < currentAD ? `＜ ${currentAD.toFixed(3)}g（耐震不足）` : `≥ ${currentAD.toFixed(3)}g（符合規範）`;
   stX.className = acX < currentAD ? 'text-xs font-bold mt-0.5 text-rose-700' : 'text-xs font-bold mt-0.5 text-emerald-700';
 
   const stY = document.getElementById('kpi_acy_st');
-  stY.textContent = acY < currentAD ? `＜ ${currentAD.toFixed(2)}g（耐震不足）` : `≥ ${currentAD.toFixed(2)}g（符合規範）`;
+  stY.textContent = acY < currentAD ? `＜ ${currentAD.toFixed(3)}g（耐震不足）` : `≥ ${currentAD.toFixed(3)}g（符合規範）`;
   stY.className = acY < currentAD ? 'text-xs font-bold mt-0.5 text-amber-700' : 'text-xs font-bold mt-0.5 text-emerald-700';
 
   // Cursor calculation
@@ -1340,8 +1357,8 @@ function updateTab3() {
   const capADRS = active.pts.map(p => ({ x: +(p.x / PF).toFixed(2), y: +(p.y / (alpha1 * Wtot)).toFixed(3) }));
 
   // Demand Spectrum in ADRS: Sd = Sa * g * T^2 / (4 pi^2) * 100 (cm)
-  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.80;
-  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.45;
+  const SDS = parseFloat(document.getElementById('in_sds').value) || 0.882;
+  const SD1 = parseFloat(document.getElementById('in_sd1').value) || 0.564;
   const T0 = SD1 / SDS;
   const demADRS = [];
   for (let t = 0.05; t <= 1.8; t += 0.05) {
@@ -1358,7 +1375,7 @@ function updateTab3() {
     data: {
       datasets: [
         { label: `結構容量譜 (${poDir}向, Ac=${acActive.toFixed(3)}g)`, data: capADRS, borderColor: '#e11d48', borderWidth: 3, pointRadius: 0 },
-        { label: `折減設計需求譜 (AD=${currentAD.toFixed(2)}g)`, data: demADRS, borderColor: '#0284c7', borderDash: [5,4], borderWidth: 2.5, pointRadius: 0 }
+        { label: `折減設計需求譜 (AD=${currentAD.toFixed(3)}g)`, data: demADRS, borderColor: '#0284c7', borderDash: [5,4], borderWidth: 2.5, pointRadius: 0 }
       ]
     },
     options: {
@@ -1524,7 +1541,7 @@ function updateTab5() {
   const badge = document.getElementById('retBadge');
   box.className = `p-4 rounded-xl border-2 space-y-1.5 ${pass ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-400'}`;
   badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold text-white ${pass ? 'bg-emerald-600' : 'bg-rose-600'}`;
-  badge.textContent = pass ? `耐震能力合格 (≥ ${currentAD.toFixed(2)}g)` : `仍低於需求 (${currentAD.toFixed(2)}g)`;
+  badge.textContent = pass ? `耐震能力合格 (≥ ${currentAD.toFixed(3)}g)` : `仍低於需求 (${currentAD.toFixed(3)}g)`;
 
   if (charts.retCurve) charts.retCurve.destroy();
   charts.retCurve = new Chart(document.getElementById('chartRetCurve'), {
@@ -1577,7 +1594,7 @@ function copyPythonCode() {
 function resetAllDefaults() {
   const defs = {
     nfl: 4, hfl: 3.6, year: 1989, stirrup: 25, wallcont: 45, fc: 180,
-    sds: 0.80, sd1: 0.45, ct: 0.075, I: 1.25, R: 3.2, wi: 4200, kexp: 1.0,
+    sds: 0.882, sd1: 0.564, ct: 0.075, I: 1.25, R: 3.2, wi: 4200, kexp: 1.0,
     poK: 24000, poFy: 2100, poAlpha: 0.05, poDu: 18.5, poDisp: 18.5,
     k1: 102, vc1: 250,
     sig1: 147, sig3: 0, coh: 0.3, phi: 35,
